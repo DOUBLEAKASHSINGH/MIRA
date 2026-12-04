@@ -16,6 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getDefaultEaseNote, getFitEaseProfile } from "@/lib/sizing/standards";
+import { rupeesToPaiseBigInt, rupeesToPaiseNumber } from "@/lib/money";
+import { classifyPricingTier } from "@/lib/pricing/tiers";
 
 interface CategoryOption {
   id: string;
@@ -286,9 +288,9 @@ export function ProductBuilder({
           colour: v.colour,
           colourHex: v.colourHex,
           sizeId: v.sizeId,
-          sellingPricePaise: Math.round(Number(v.sellingPriceRupees || 0) * 100),
+          sellingPricePaise: rupeesToPaiseNumber(v.sellingPriceRupees || "0"),
           compareAtPricePaise: v.compareAtPriceRupees
-            ? Math.round(Number(v.compareAtPriceRupees) * 100)
+            ? rupeesToPaiseNumber(v.compareAtPriceRupees)
             : null,
           initialStock: Number(v.initialStock || 0),
           isActive: v.isActive,
@@ -1170,6 +1172,9 @@ export function ProductBuilder({
                     onChange={(e) => setDefaultPriceRupees(e.target.value)}
                     className="w-full border border-mira-border bg-white px-2.5 py-1.5 text-xs"
                   />
+                  <p className="mt-1 text-[10px] text-mira-bronze">
+                    {classifyPricingTier(rupeesToPaiseBigInt(defaultPriceRupees || "0")).shortLabel}
+                  </p>
                 </div>
                 <div>
                   <label className="block text-[11px] text-mira-ink-secondary mb-1">

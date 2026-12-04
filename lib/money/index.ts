@@ -25,6 +25,62 @@ export function toSafePaiseNumber(paise: bigint | number): number {
 }
 
 /**
+ * Converts a rupee string/number input into signed BigInt integer paise using Decimal.js
+ * (never IEEE-754 floating-point arithmetic).
+ */
+export function rupeesToPaiseBigInt(rupees: string | number): bigint {
+  const cleaned = typeof rupees === "string" ? rupees.trim() : String(rupees);
+  if (cleaned === "" || cleaned === "null" || cleaned === "undefined") {
+    return 0n;
+  }
+  try {
+    const dec = new Decimal(cleaned);
+    if (!dec.isFinite()) return 0n;
+    return BigInt(dec.mul(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0));
+  } catch {
+    return 0n;
+  }
+}
+
+/**
+ * Converts a rupee string/number input into a validated safe-integer paise number using Decimal.js.
+ */
+export function rupeesToPaiseNumber(rupees: string | number): number {
+  return toSafePaiseNumber(rupeesToPaiseBigInt(rupees));
+}
+
+/**
+ * Converts integer paise to an exact rupee decimal string using Decimal.js.
+ */
+export function paiseToRupeesString(
+  paise: bigint | number | string,
+  decimals = 2
+): string {
+  try {
+    const raw = typeof paise === "string" ? paise.trim() : paise.toString();
+    if (!raw) return "0";
+    const dec = new Decimal(raw).div(100);
+    if (!dec.isFinite()) return "0";
+    if (decimals <= 0) {
+      return dec.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0);
+    }
+    return dec.toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toFixed(decimals);
+  } catch {
+    return "0";
+  }
+}
+
+/**
+ * Converts integer paise to rounded rupee number using Decimal.js.
+ */
+export function paiseToRupeesNumber(
+  paise: bigint | number | string,
+  decimals = 0
+): number {
+  return Number(paiseToRupeesString(paise, decimals));
+}
+
+/**
  * Recursively converts Prisma BigInt / Decimal fields into JSON-safe primitives.
  * BigInt values within Number.MAX_SAFE_INTEGER serialize to numbers; larger ones to strings.
  */

@@ -3,7 +3,8 @@ import { Plus, ExternalLink } from "lucide-react";
 import { Prisma, ProductStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { formatPaiseToINR } from "@/lib/utils";
-import { toSafePaiseNumber } from "@/lib/money";
+import { paiseToRupeesNumber, toSafePaiseNumber } from "@/lib/money";
+import { classifyPricingTier } from "@/lib/pricing/tiers";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AdminProductQuickActions } from "@/components/admin/AdminProductQuickActions";
@@ -179,12 +180,21 @@ export default async function AdminProductsPage({
                     {p.variants.length} SKUs · <strong>{totalStock}</strong> units
                   </td>
                   <td className="p-3.5 tabular-nums">
-                    {minPrice > 0 ? formatPaiseToINR(minPrice) : "—"}
+                    {minPrice > 0 ? (
+                      <div>
+                        <div>{formatPaiseToINR(minPrice)}</div>
+                        <div className="text-[10px] text-mira-bronze">
+                          {classifyPricingTier(minPrice).shortLabel}
+                        </div>
+                      </div>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td className="p-3.5">
                     <AdminProductQuickActions
                       productId={p.id}
-                      initialPriceRupees={Math.round(minPrice / 100)}
+                      initialPriceRupees={paiseToRupeesNumber(minPrice, 0)}
                       status={p.status}
                     />
                   </td>

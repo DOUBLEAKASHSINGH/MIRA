@@ -41,8 +41,9 @@
    - Orders & Fulfilment console (`/admin/orders`) with status/search filtering, one-click AWB generation, actual courier rate tracking, and 4×6 thermal PDF label printing via `ShippingProvider` (`MockShippingProvider` & `ShiprocketAdapter`).
    - Returns & Exchanges console (`/admin/returns`) with inspection, `RESTOCK` / `QUARANTINE` / `SCRAP` disposition, replacement SKU reservation, Razorpay refund API integration, and sequential GST Credit Notes.
    - Lean `ProductionBatch` console (`Cutting → Stitching → Finishing → QC`), mandatory `QualityInspection` + dynamic `MeasurementInspection` tolerance gate, SKU `FinishedGoodsInventory` ledger, and admin-only `OrderCostLedger` unit economics (`/admin/profitability`).
-4. **Financial & Tax Precision:**
-   - All money stored as PostgreSQL signed `BIGINT` integer paise, calculated with `decimal.js`, dynamic intra-state (CGST+SGST) vs inter-state (IGST) calculation, atomic stock reservation (`onHandQty - reservedQty - heldQty >= qty`), and timing-safe Razorpay & shipping webhooks with `WebhookEvent` idempotency.
+4. **Financial, Tiered Pricing & Tax Precision:**
+   - All money stored as PostgreSQL signed `BIGINT` integer paise (`rupeesToPaiseBigInt` / `paiseToRupeesString` backed strictly by `decimal.js` with zero floating-point arithmetic), enforcing MIRA's three pricing tiers (`Accessible Essentials` ₹790–₹1,890, `Core Contemporary` ₹1,990–₹3,490, `Elevated Capsule` ₹3,490–₹5,490).
+   - Dynamic intra-state (CGST+SGST) vs inter-state (IGST) calculation, atomic stock reservation (`onHandQty - reservedQty - heldQty >= qty`), and timing-safe Razorpay & shipping webhooks with `WebhookEvent` idempotency.
 
 ---
 

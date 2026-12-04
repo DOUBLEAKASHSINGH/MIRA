@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { rupeesToPaiseNumber } from "@/lib/money";
 
 interface VariantOpt {
   id: string;
@@ -49,9 +50,9 @@ export default function NewProductionBatchPage() {
         productVariantId,
         plannedQty: Number(plannedQty),
         supervisorName,
-        materialCostPaise: Math.round(Number(materialRupees || 0) * 100),
-        labourCostPaise: Math.round(Number(labourRupees || 0) * 100),
-        overheadCostPaise: Math.round(Number(overheadRupees || 0) * 100),
+        materialCostPaise: rupeesToPaiseNumber(materialRupees || "0"),
+        labourCostPaise: rupeesToPaiseNumber(labourRupees || "0"),
+        overheadCostPaise: rupeesToPaiseNumber(overheadRupees || "0"),
         isCostEstimate: isEstimate,
       }),
     });

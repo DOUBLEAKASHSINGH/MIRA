@@ -1,4 +1,5 @@
 import type { InvoiceDocType, Prisma } from "@prisma/client";
+import Decimal from "decimal.js";
 import { formatPaiseToINR } from "@/lib/utils";
 
 /**
@@ -167,7 +168,7 @@ export function renderTaxInvoiceHtml(params: {
         <td>${l.hsnCode}</td>
         <td class="num">${l.quantity}</td>
         <td class="num">${formatPaiseToINR(l.taxableValuePaise, true)}</td>
-        <td class="num">${(l.taxRateBps / 100).toFixed(0)}%</td>
+        <td class="num">${new Decimal(l.taxRateBps).div(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0)}%</td>
         <td class="num">${formatPaiseToINR(l.cgstPaise, true)}</td>
         <td class="num">${formatPaiseToINR(l.sgstPaise, true)}</td>
         <td class="num">${formatPaiseToINR(l.igstPaise, true)}</td>

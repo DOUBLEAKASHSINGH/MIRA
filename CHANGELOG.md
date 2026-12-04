@@ -4,6 +4,19 @@ All notable changes, architectural milestones, and new features implemented in *
 
 ---
 
+## [Accessible Tiered Pricing & Zero-Float Paise Enforcement (Section 7)] — (2026-12-04)
+
+### New Features & Enhancements Added
+- **Centralized Pricing Tier Architecture (`lib/pricing/tiers.ts`):**
+  - Defined `MIRA_PRICING_TIERS` (`Tier 01 · Accessible Essentials` ₹790–₹1,890 below ₹2,000, `Tier 02 · Core Contemporary` ₹1,990–₹3,490, `Tier 03 · Elevated Capsule & Sets` ₹3,490–₹5,490) and `classifyPricingTier()`.
+  - Integrated `MIRA_PRICING_TIERS` into the Homepage tier strip (`app/(storefront)/page.tsx`), PLP facet filters (`components/storefront/PlpBrowser.tsx`), and Admin product pricing/builder indicators (`app/admin/products/page.tsx`, `components/admin/ProductBuilder.tsx`).
+- **End-to-End Integer Paise & `Decimal.js` Enforcement (`lib/money/index.ts`, `lib/utils.ts`):**
+  - Added `rupeesToPaiseBigInt`, `rupeesToPaiseNumber`, `paiseToRupeesString`, and `paiseToRupeesNumber` backed by `decimal.js` (`ROUND_HALF_UP`).
+  - Eliminated IEEE-754 floating-point `* 100` / `/ 100` monetary arithmetic across `formatPaiseToINR` (`lib/utils.ts`), `ProductBuilder`, `/admin/products/[id]/edit`, `/api/admin/products/quick`, `/admin/production/new`, `PlpBrowser`, `ShiprocketAdapter`, `cart.service.ts`, `checkout.service.ts`, and `lib/invoicing/index.ts`.
+- **Verification:** `npm test` (`tests/core.test.ts` **9/9 passed**), `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm run build` (exit 0, 46 static/dynamic build entries).
+
+---
+
 ## [Indian Sizing & Fit Ease Architecture (Section 6)] — (2026-12-04)
 
 ### New Features & Enhancements Added

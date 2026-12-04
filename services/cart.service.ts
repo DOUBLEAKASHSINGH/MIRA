@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { applyBps, toSafePaiseNumber } from "@/lib/money";
+import { formatPaiseToINR } from "@/lib/utils";
 
 export const FREE_SHIPPING_THRESHOLD_PAISE = 199900; // ₹1,999
 export const DEFAULT_STANDARD_SHIPPING_PAISE = 9900; // ₹99
@@ -138,7 +139,7 @@ export async function evaluateCouponDiscount(params: {
     return {
       valid: false,
       discountPaise: 0n,
-      reason: `Minimum order of ₹${Number(coupon.minOrderPaise) / 100} required for ${code}.`,
+      reason: `Minimum order of ${formatPaiseToINR(coupon.minOrderPaise)} required for ${code}.`,
     };
   }
 

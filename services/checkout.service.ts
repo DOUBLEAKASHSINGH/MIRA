@@ -1,6 +1,7 @@
 import { PaymentMethod } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { allocateProportionally, toSafePaiseNumber } from "@/lib/money";
+import { formatPaiseToINR } from "@/lib/utils";
 import { getShippingProvider } from "@/lib/shipping";
 import { calculateOrderTax, loadTaxConfiguration } from "@/lib/tax";
 import { issueTaxInvoiceForOrder } from "@/lib/invoicing";
@@ -210,7 +211,7 @@ export async function createOrderAtomic(params: {
 
   if (params.paymentMethod === "COD" && !quote.codEligible) {
     throw new Error(
-      `Cash on Delivery is unavailable for this PIN code or orders above ₹${Number(COD_MAX_ORDER_PAISE) / 100}.`
+      `Cash on Delivery is unavailable for this PIN code or orders above ${formatPaiseToINR(COD_MAX_ORDER_PAISE)}.`
     );
   }
 

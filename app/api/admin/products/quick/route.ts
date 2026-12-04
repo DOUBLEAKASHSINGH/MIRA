@@ -5,6 +5,7 @@ import { apiError, apiSuccess } from "@/lib/api/response";
 import { CATALOGUE_ROLES, requireApiAdmin } from "@/lib/auth/rbac";
 import { revalidateStorefrontCatalogue } from "@/lib/catalogue/revalidate";
 import { getDefaultLocationId } from "@/services/inventory.service";
+import { rupeesToPaiseBigInt } from "@/lib/money";
 
 const quickSchema = z.object({
   productId: z.string().min(1),
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
 
   await prisma.$transaction(async (tx) => {
     if (parsed.data.sellingPriceRupees !== undefined) {
-      const paise = BigInt(Math.round(parsed.data.sellingPriceRupees * 100));
+      const paise = rupeesToPaiseBigInt(parsed.data.sellingPriceRupees);
       await tx.productVariant.updateMany({
         where: { productId: product.id },
         data: { sellingPricePaise: paise },

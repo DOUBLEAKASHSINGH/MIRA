@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { getStateBySubdivisionCode } from "@/lib/utils/state";
+import { paiseToRupeesNumber, rupeesToPaiseBigInt } from "@/lib/money";
 import type {
   CreateShipmentRequest,
   CreateShipmentResult,
@@ -114,7 +115,7 @@ export class ShiprocketAdapter implements ShippingProvider {
     const courierOptions = companies.slice(0, 4).map((c) => ({
       courierCode: String(c.courier_company_id),
       courierName: c.courier_name,
-      ratePaise: BigInt(Math.round(c.rate * 100)),
+      ratePaise: rupeesToPaiseBigInt(c.rate),
       estimatedDeliveryDays: Number(c.estimated_delivery_days || 4) || 4,
     }));
 
@@ -168,15 +169,17 @@ export class ShiprocketAdapter implements ShippingProvider {
         name: item.name,
         sku: item.skuCode,
         units: item.quantity,
-        selling_price: Number(item.unitPricePaise) / 100,
+        selling_price: paiseToRupeesNumber(item.unitPricePaise, 2),
         hsn: item.hsnCode,
       })),
       payment_method: req.paymentMode === "COD" ? "COD" : "Prepaid",
-      sub_total:
+      sub_total: paiseToRupeesNumber(
         req.items.reduce(
-          (sum, i) => sum + Number(i.unitPricePaise) * i.quantity,
-          0
-        ) / 100,
+          (sum, i) => sum + i.unitPricePaise * BigInt(i.quantity),
+          0n
+        ),
+        2
+      ),
       length: req.parcel.lengthCm,
       breadth: req.parcel.breadthCm,
       height: req.parcel.heightCm,

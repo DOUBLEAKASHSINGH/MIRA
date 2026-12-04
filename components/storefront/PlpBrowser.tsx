@@ -6,6 +6,8 @@ import { SlidersHorizontal, X } from "lucide-react";
 import type { StorefrontProductCard } from "@/services/catalogue.service";
 import { ProductCard } from "./ProductCard";
 import { Button } from "@/components/ui/button";
+import { paiseToRupeesString, rupeesToPaiseBigInt } from "@/lib/money";
+import { MIRA_PRICING_TIERS } from "@/lib/pricing/tiers";
 
 interface FilterOption {
   name: string;
@@ -26,10 +28,22 @@ const COLOUR_OPTIONS = [
 ];
 const PRICE_TIERS = [
   { label: "All Prices", min: "", max: "" },
-  { label: "Essentials (₹790 – ₹1,890)", min: "79000", max: "189000" },
+  {
+    label: MIRA_PRICING_TIERS[0].filterLabel,
+    min: MIRA_PRICING_TIERS[0].minPaise.toString(),
+    max: MIRA_PRICING_TIERS[0].maxPaise.toString(),
+  },
   { label: "₹1,000 – ₹2,500", min: "100000", max: "250000" },
-  { label: "Core Contemporary (₹1,990 – ₹3,490)", min: "199000", max: "349000" },
-  { label: "Elevated Capsule (₹3,490 – ₹5,490)", min: "349000", max: "549000" },
+  {
+    label: MIRA_PRICING_TIERS[1].filterLabel,
+    min: MIRA_PRICING_TIERS[1].minPaise.toString(),
+    max: MIRA_PRICING_TIERS[1].maxPaise.toString(),
+  },
+  {
+    label: MIRA_PRICING_TIERS[2].filterLabel,
+    min: MIRA_PRICING_TIERS[2].minPaise.toString(),
+    max: MIRA_PRICING_TIERS[2].maxPaise.toString(),
+  },
 ];
 
 export function PlpBrowser({
@@ -66,10 +80,10 @@ export function PlpBrowser({
   const activeMaxPrice = searchParams.get("maxPrice") || "";
 
   const [customMinRupees, setCustomMinRupees] = useState(
-    activeMinPrice ? String(Math.round(Number(activeMinPrice) / 100)) : ""
+    activeMinPrice ? paiseToRupeesString(activeMinPrice, 0) : ""
   );
   const [customMaxRupees, setCustomMaxRupees] = useState(
-    activeMaxPrice ? String(Math.round(Number(activeMaxPrice) / 100)) : ""
+    activeMaxPrice ? paiseToRupeesString(activeMaxPrice, 0) : ""
   );
 
   function updateQuery(updates: Record<string, string | null>) {
@@ -277,10 +291,10 @@ export function PlpBrowser({
                     key={tier.label}
                     onClick={() => {
                       setCustomMinRupees(
-                        tier.min ? String(Math.round(Number(tier.min) / 100)) : ""
+                        tier.min ? paiseToRupeesString(tier.min, 0) : ""
                       );
                       setCustomMaxRupees(
-                        tier.max ? String(Math.round(Number(tier.max) / 100)) : ""
+                        tier.max ? paiseToRupeesString(tier.max, 0) : ""
                       );
                       updateQuery({
                         minPrice: tier.min || null,
@@ -318,10 +332,10 @@ export function PlpBrowser({
                   onClick={() =>
                     updateQuery({
                       minPrice: customMinRupees
-                        ? String(Math.round(Number(customMinRupees) * 100))
+                        ? rupeesToPaiseBigInt(customMinRupees).toString()
                         : null,
                       maxPrice: customMaxRupees
-                        ? String(Math.round(Number(customMaxRupees) * 100))
+                        ? rupeesToPaiseBigInt(customMaxRupees).toString()
                         : null,
                     })
                   }

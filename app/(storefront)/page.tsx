@@ -7,6 +7,7 @@ import {
 } from "@/services/catalogue.service";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { Button } from "@/components/ui/button";
+import { MIRA_PRICING_TIERS } from "@/lib/pricing/tiers";
 
 export const dynamic = "force-dynamic";
 
@@ -112,44 +113,19 @@ export default async function HomePage() {
       {/* 3. Accessible Tiered Pricing Spectrum Strip */}
       <section className="border-y border-mira-border bg-white">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-10 py-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Link
-            href="/new-in?minPrice=79000&maxPrice=189000"
-            className="border border-mira-border p-6 hover:border-mira-ink-primary transition-colors"
-          >
-            <span className="text-[11px] uppercase tracking-widest text-mira-bronze">
-              Tier 01 · ₹790 – ₹1,890
-            </span>
-            <h3 className="mt-2 font-serif text-2xl">Accessible Essentials</h3>
-            <p className="mt-1.5 text-xs text-mira-ink-secondary">
-              Combed cotton tees, micro-rib tanks &amp; breathable everyday knit polos.
-            </p>
-          </Link>
-
-          <Link
-            href="/new-in?minPrice=199000&maxPrice=349000"
-            className="border border-mira-border p-6 hover:border-mira-ink-primary transition-colors"
-          >
-            <span className="text-[11px] uppercase tracking-widest text-mira-bronze">
-              Tier 02 · ₹1,990 – ₹3,490
-            </span>
-            <h3 className="mt-2 font-serif text-2xl">Core Contemporary</h3>
-            <p className="mt-1.5 text-xs text-mira-ink-secondary">
-              Giza poplin shirts, European linen chinos, wide pleat trousers &amp; midi dresses.
-            </p>
-          </Link>
-
-          <Link
-            href="/new-in?minPrice=349000&maxPrice=549000"
-            className="border border-mira-border p-6 hover:border-mira-ink-primary transition-colors"
-          >
-            <span className="text-[11px] uppercase tracking-widest text-mira-bronze">
-              Tier 03 · ₹3,490 – ₹5,490
-            </span>
-            <h3 className="mt-2 font-serif text-2xl">Elevated Atelier Capsule</h3>
-            <p className="mt-1.5 text-xs text-mira-ink-secondary">
-              Structured blazers, heavy twill overshirts, trench coats &amp; artisan co-ord sets.
-            </p>
-          </Link>
+          {MIRA_PRICING_TIERS.map((tier) => (
+            <Link
+              key={tier.code}
+              href={`/new-in?minPrice=${tier.minPaise.toString()}&maxPrice=${tier.maxPaise.toString()}`}
+              className="border border-mira-border p-6 hover:border-mira-ink-primary transition-colors"
+            >
+              <span className="text-[11px] uppercase tracking-widest text-mira-bronze">
+                {tier.tierLabel}
+              </span>
+              <h3 className="mt-2 font-serif text-2xl">{tier.title}</h3>
+              <p className="mt-1.5 text-xs text-mira-ink-secondary">{tier.examplesSummary}</p>
+            </Link>
+          ))}
         </div>
       </section>
 

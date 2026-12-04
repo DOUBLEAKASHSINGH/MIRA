@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
-import { toSafePaiseNumber } from "@/lib/money";
+import { paiseToRupeesString } from "@/lib/money";
 import {
   ProductBuilder,
   type InitialProductDraft,
@@ -80,9 +80,15 @@ export default async function EditAdminProductPage({
       colourHex: v.colourHex,
       sizeId: v.sizeId,
       sizeLabel: v.size.label,
-      sellingPriceRupees: String(toSafePaiseNumber(v.sellingPricePaise) / 100),
+      sellingPriceRupees: paiseToRupeesString(
+        v.sellingPricePaise,
+        v.sellingPricePaise % 100n === 0n ? 0 : 2
+      ),
       compareAtPriceRupees: v.compareAtPricePaise
-        ? String(toSafePaiseNumber(v.compareAtPricePaise) / 100)
+        ? paiseToRupeesString(
+            v.compareAtPricePaise,
+            v.compareAtPricePaise % 100n === 0n ? 0 : 2
+          )
         : "",
       initialStock: v.inventories.reduce((sum, inv) => sum + inv.onHandQty, 0),
       isActive: v.isActive,

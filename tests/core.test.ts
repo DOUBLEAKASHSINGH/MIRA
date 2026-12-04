@@ -5,7 +5,15 @@ import {
   applyBps,
   cmToInches,
   extractInclusiveTax,
+  paiseToRupeesString,
+  rupeesToPaiseBigInt,
 } from "../lib/money";
+import { formatPaiseToINR } from "../lib/utils";
+import {
+  ESSENTIALS_BELOW_THRESHOLD_PAISE,
+  MIRA_PRICING_TIERS,
+  classifyPricingTier,
+} from "../lib/pricing/tiers";
 import {
   isValidIndianPhone,
   isValidIndianPostalCode,
@@ -345,4 +353,31 @@ test("Indian sizing engine defines garment-specific points, cm-to-in conversion,
     assert.ok(profile.easeRangeCm.includes("cm"));
     assert.ok(getDefaultEaseNote(label).includes(profile.shortTag));
   }
+});
+
+test("Accessible tiered pricing spectrum enforces BigInt paise storage and zero float drift", () => {
+  // All 3 tiers present and ordered
+  assert.equal(MIRA_PRICING_TIERS.length, 3);
+  assert.equal(MIRA_PRICING_TIERS[0].minPaise, 79000n);
+  assert.equal(MIRA_PRICING_TIERS[0].maxPaise, 189000n);
+  assert.ok(MIRA_PRICING_TIERS[0].maxPaise < ESSENTIALS_BELOW_THRESHOLD_PAISE);
+  assert.equal(MIRA_PRICING_TIERS[1].minPaise, 199000n);
+  assert.equal(MIRA_PRICING_TIERS[1].maxPaise, 349000n);
+  assert.equal(MIRA_PRICING_TIERS[2].minPaise, 349000n);
+  assert.equal(MIRA_PRICING_TIERS[2].maxPaise, 549000n);
+
+  // Sample tier classification
+  assert.equal(classifyPricingTier(79000n).code, "ESSENTIALS");
+  assert.equal(classifyPricingTier(149000n).code, "ESSENTIALS");
+  assert.equal(classifyPricingTier(199000n).code, "CORE_CONTEMPORARY");
+  assert.equal(classifyPricingTier(349000n).code, "CORE_CONTEMPORARY");
+  assert.equal(classifyPricingTier(429000n).code, "ELEVATED_CAPSULE");
+  assert.equal(classifyPricingTier(549000n).code, "ELEVATED_CAPSULE");
+
+  // IEEE-754 classic bug guard: 19.99 * 100 === 1998.9999999999998 in float math; Decimal returns exact 1999n
+  assert.equal(rupeesToPaiseBigInt("19.99"), 1999n);
+  assert.equal(rupeesToPaiseBigInt("1990"), 199000n);
+  assert.equal(paiseToRupeesString(199000n, 0), "1990");
+  assert.equal(formatPaiseToINR(199000n), "₹1,990");
+  assert.equal(formatPaiseToINR(549000n), "₹5,490");
 });
