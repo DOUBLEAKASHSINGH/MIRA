@@ -1,0 +1,174 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  allocateProportionally,
+  applyBps,
+  cmToInches,
+  extractInclusiveTax,
+} from "../lib/money";
+import {
+  isValidIndianPhone,
+  isValidIndianPostalCode,
+  resolveIndianState,
+} from "../lib/utils/state";
+import { calculateOrderTax, type TaxConfigRule } from "../lib/tax";
+import { MockShippingProvider } from "../lib/shipping/mock-provider";
+import { computeUnitEconomics } from "../lib/operations/profitability";
+
+test("Money & Decimal.js integer paise arithmetic is deterministic", () => {
+  const { taxableValuePaise, totalTaxPaise } = extractInclusiveTax(199000n, 1200);
+  assert.equal(taxableValuePaise + totalTaxPaise, 199000n);
+  assert.equal(taxableValuePaise, 177679n);
+  assert.equal(totalTaxPaise, 21321n);
+
+  assert.equal(applyBps(100000n, 500), 5000n);
+
+  const shares = allocateProportionally(1000n, [100n, 200n, 300n]);
+  assert.equal(
+    shares.reduce((a, b) => a + b, 0n),
+    1000n
+  );
+
+  assert.equal(cmToInches(56.0), 22.0);
+});
+
+test("Indian state-code contract separates ISO 3166-2 and 2-digit GST codes", () => {
+  const dl = resolveIndianState({ stateSubdivisionCode: "IN-DL" });
+  assert.equal(dl.gstStateCode, "07");
+  assert.equal(dl.name, "Delhi");
+
+  const mh = resolveIndianState({ gstStateCode: "27" });
+  assert.equal(mh.stateSubdivisionCode, "IN-MH");
+  assert.equal(mh.name, "Maharashtra");
+
+  assert.equal(isValidIndianPostalCode("110020"), true);
+  assert.equal(isValidIndianPostalCode("010020"), false);
+  assert.equal(isValidIndianPhone("9876543210"), true);
+  assert.equal(isValidIndianPhone("12345"), false);
+});
+
+test("GST engine computes intra-state CGST+SGST and inter-state IGST accurately", () => {
+  const seller = {
+    legalName: "MIRA Apparel Private Limited",
+    tradeName: "MIRA",
+    gstin: "07AABCM1234F1Z5",
+    gstStateCode: "07",
+    stateSubdivisionCode: "IN-DL",
+    pricesIncludeTax: true,
+  };
+
+  const rules = new Map<string, TaxConfigRule>([
+    [
+      "6109",
+      {
+        hsnCode: "6109",
+        thresholdPaise: 100000n, // ₹1,000
+        rateBpsBelow: 500,      // 5%
+        rateBpsAbove: 1200,     // 12%
+      },
+    ],
+    [
+      "6205",
+      {
+        hsnCode: "6205",
+        thresholdPaise: 100000n,
+        rateBpsBelow: 500,
+        rateBpsAbove: 1200,
+      },
+    ],
+  ]);
+
+  // Intra-state (Delhi -> Delhi): ₹790 tee (5%) + ₹1,990 shirt (12%)
+  const intra = calculateOrderTax({
+    seller,
+    placeOfSupplyGstStateCode: "07",
+    lines: [
+      { lineKey: "1", hsnCode: "6109", quantity: 1, unitPricePaise: 79000n, discountAllocatedPaise: 0n },
+      { lineKey: "2", hsnCode: "6205", quantity: 1, unitPricePaise: 199000n, discountAllocatedPaise: 0n },
+    ],
+    taxRulesByHsn: rules,
+  });
+
+  assert.equal(intra.taxRegime, "INTRA_STATE");
+  assert.equal(intra.igstPaise, 0n);
+  assert.equal(intra.cgstPaise + intra.sgstPaise, intra.totalTaxPaise);
+  assert.equal(intra.lines[0].taxRateBps, 500);
+  assert.equal(intra.lines[1].taxRateBps, 1200);
+
+  // Inter-state (Delhi -> Maharashtra)
+  const inter = calculateOrderTax({
+    seller,
+    placeOfSupplyGstStateCode: "27",
+    lines: [
+      { lineKey: "2", hsnCode: "6205", quantity: 1, unitPricePaise: 199000n, discountAllocatedPaise: 0n },
+    ],
+    taxRulesByHsn: rules,
+  });
+
+  assert.equal(inter.taxRegime, "INTER_STATE");
+  assert.equal(inter.cgstPaise, 0n);
+  assert.equal(inter.sgstPaise, 0n);
+  assert.equal(inter.igstPaise, inter.totalTaxPaise);
+});
+
+test("MockShippingProvider checks serviceability and generates AWB shipments", async () => {
+  const provider = new MockShippingProvider();
+  const serv = await provider.checkServiceability({
+    pickupPostalCode: "110020",
+    deliveryPostalCode: "400001",
+    paymentMode: "PREPAID",
+    weightGrams: 400,
+  });
+  assert.equal(serv.serviceable, true);
+  assert.equal(serv.codSupported, true);
+  assert.ok(serv.courierOptions.length > 0);
+
+  const shp = await provider.createShipment({
+    fulfilmentGroupId: "fg_123456",
+    orderNumber: "MR-2612-001",
+    pickupAddress: {
+      name: "MIRA",
+      phone: "9810011223",
+      line1: "Okhla Phase III",
+      city: "New Delhi",
+      stateSubdivisionCode: "IN-DL",
+      gstStateCode: "07",
+      postalCode: "110020",
+      countryCode: "IN",
+    },
+    deliveryAddress: {
+      name: "Aarav",
+      phone: "9876543210",
+      line1: "Worli",
+      city: "Mumbai",
+      stateSubdivisionCode: "IN-MH",
+      gstStateCode: "27",
+      postalCode: "400018",
+      countryCode: "IN",
+    },
+    parcel: { weightGrams: 400, lengthCm: 30, breadthCm: 22, heightCm: 3 },
+    items: [{ skuCode: "MR-POP-OAT-M", name: "Poplin Shirt", quantity: 1, unitPricePaise: 199000n, hsnCode: "6205" }],
+    paymentMode: "PREPAID",
+    collectableAmountPaise: 0n,
+  });
+
+  assert.ok(shp.awbCode.startsWith("MIRA"));
+  assert.equal(shp.status, "CREATED");
+});
+
+test("Unit economics computes net revenue, gross margin, and contribution margin", () => {
+  const econ = computeUnitEconomics({
+    grossSalesExclTaxPaise: 100000n,
+    discountsPaise: 10000n,
+    manufacturingCostSnapshotPaise: 36000n,
+    shippingCostActualPaise: 7900n,
+    packagingCostPaise: 3500n,
+    gatewayFeePaise: 2000n,
+    refundedAmountPaise: 0n,
+  });
+
+  assert.equal(econ.netRevenueExclTaxPaise, 90000n);
+  assert.equal(econ.grossMarginPaise, 54000n);
+  assert.equal(econ.grossMarginPercent, 60);
+  assert.equal(econ.contributionMarginPaise, 40600n);
+});

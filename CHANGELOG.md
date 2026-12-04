@@ -4,28 +4,44 @@ All notable changes, architectural milestones, and new features implemented in *
 
 ---
 
+## [Stages 2–9] — Full Platform Implementation (2026-12-04)
+
+### New Features & Modules Added
+- **Stage 2 — Database & Backend Architecture:**
+  - Authored complete relational `prisma/schema.prisma` (Identity/Auth, Catalogue/Cloudinary Media/SKUs, Indian Sizing & Tolerances, Lean Production Batches, QC & Measurement Inspections, Finished Goods Inventory & Movements, Cart/Coupons/Reviews, Orders/Payments/Fulfilment/Shipments/Webhooks, Returns/Exchanges/Refunds, GST Tax Settings/Rates/Snapshots/Invoices/Credit Notes, and Admin Cost Ledger).
+  - Implemented `lib/money/index.ts` (`decimal.js` paise arithmetic, `extractInclusiveTax`, `allocateProportionally`, `cmToInches`, `serializeJsonSafe`) and `lib/utils/state.ts` (36 Indian states/UTs mapping ISO 3166-2 + 2-digit GST codes).
+  - Implemented `lib/shipping/` (`ShippingProvider` interface, `MockShippingProvider`, `ShiprocketAdapter`), `lib/tax/index.ts` (dynamic CGST+SGST vs IGST engine), `lib/invoicing/index.ts` (sequential FY invoice/credit-note numbering + HTML tax invoice renderer), and `lib/operations/profitability.ts` (admin-only unit economics).
+  - Created `prisma/seed.ts` seeding 20 MIRA garments across Essentials (₹790–₹1,890), Core Contemporary (₹1,990–₹3,490), and Elevated Capsule (₹3,490–₹5,490), Indian `cm` size charts, QC-accepted batches, inventory, tax slabs, coupons, and demo accounts.
+- **Stages 3 & 4 — Design System & Storefront:**
+  - Built `StorefrontShell` (announcement bar, sticky header, expandable search, mobile accordion drawer, 4-column footer), `ProductCard` (`3:4` portrait crossfade), `PlpBrowser` (faceted URL-persisted filters & sort), `SizeGuideModal` (`cm/in` toggle + flat-garment SVG diagram), `PdpView` (gallery lightbox, SKU stock badges, PIN serviceability checker, reviews), and Zustand `CartDrawer`.
+  - Added Storefront pages (`/`, `/men`, `/women`, `/new-in`, `/collections`, `/collections/[slug]`, `/categories/[slug]`, `/search`, `/products/[slug]`, `/cart`, `/about`, `/policies/[slug]`) and Catalogue/Cart/Wishlist/Reviews APIs.
+- **Stage 5 — Authentication & Customer Account Portal:**
+  - Configured Auth.js v5 (`lib/auth/auth.ts`, `lib/auth/rbac.ts`) with Credentials, optional Google OAuth, and guest cart merge on login.
+  - Built `/auth/*` pages and `/account` portal (Dashboard, Order History & Live Tracking, GST Invoice print view, Return/Exchange submission, Indian Address Book, Wishlist, Profile).
+- **Stage 6 — Zero-Code Admin Portal:**
+  - Built protected `/admin` shell, `/admin/products` listing, 5-step `ProductBuilder` (Storytelling, Cloudinary direct signed uploader + URL fallback + reordering, SKU Matrix generator, Sizing selector, Shipping & SEO), `/admin/categories`, `/admin/collections`, `/admin/sizing` & `/admin/sizing/charts/new`, and instant `revalidateTag`/`revalidatePath` on publish/archive.
+- **Stages 7 & 8 — Checkout, Payments, Shipping & GST Invoicing:**
+  - Built `/checkout` & `/checkout/confirmation/[id]` with server-authoritative quotes, Razorpay order/HMAC verify + COD rules, atomic transaction stock reservation, and idempotent webhooks (`/api/webhooks/razorpay`, `/api/webhooks/shipping/[provider]`).
+  - Built `/admin/orders/[id]` (AWB generation + 4×6 label print), `/admin/returns` (inspection, restock disposition, refunds, sequential GST Credit Notes), `/admin/invoices`, and `/admin/settings/tax`.
+- **Stage 9 — Lean Manufacturing, QC Gate, Inventory & Unit Economics:**
+  - Built `/admin` executive overview, `/admin/production` & `/admin/production/new`, `/admin/qc` (mandatory QC & measurement tolerance gate before stock becomes sellable), `/admin/inventory` (SKU ledger + audit movements), and `/admin/profitability` (isolated `OrderCostLedger` analytics).
+- **Verification:**
+  - Added `tests/core.test.ts` (5/5 passing) and verified `npx prisma generate`, `npm run typecheck`, `npm run lint`, and `npm run build` with 0 errors.
+
+---
+
 ## [Stage 1] — Project Initialization & Technical Foundation (2026-11-16 / Synced 2026-12-04)
 
 ### New Features & Foundations Added
-- **Next.js App Router + TypeScript Application:** Initialized Next.js `15.1.7` with React `19`, TypeScript `5.7.3`, and strict compiler checking (`npm run typecheck`).
-- **Design System Tokens & Styling:** Configured Tailwind CSS `3.4.17` (`tailwind.config.ts`) and `app/globals.css` with MIRA's Warm Stone & Quiet Luxury palette (`#F7F5F0` canvas, `#EFECE6` surface, `#181816` primary ink, `#8C5E3C` bronze accent), Cormorant Garamond / Plus Jakarta Sans font stacks, and 3:4 portrait aspect ratios.
-- **UI Primitives (`components/ui/`):** Added reusable `Button` (`components/ui/button.tsx`), `Badge` (`components/ui/badge.tsx`), and `Card` (`components/ui/card.tsx`) primitives built with `class-variance-authority` and `cn()` (`lib/utils.ts`).
-- **Financial & Domain Shared Utilities:** Implemented `formatPaiseToINR` in `lib/utils.ts` and shared domain types (`Gender`, `Role`, `Currency`, `Paise`, `PriceTier`, `HealthCheckResponse`) in `types/index.ts`.
-- **Database & Environment Plumbing:** Configured `prisma/schema.prisma` (PostgreSQL datasource with `DATABASE_URL` / `DIRECT_URL` and initial `SystemHealth` model), Prisma singleton client (`lib/db/prisma.ts`), and Zod env schema (`lib/validations/env.ts`) backed by `.env.example`.
-- **Health Check Endpoint & Splash Page:** Added `GET /api/health` (`app/api/health/route.ts`) reporting runtime health, API status, database status/latency, and response time metrics; added Stage 1 technical foundation overview at `app/page.tsx`.
-- **Scalable Directory Structure & Quality Gates:** Created modular directories (`components/storefront/`, `components/admin/`, `lib/auth/`, `services/`, `hooks/`, `store/`, `public/`), configured ESLint flat config (`eslint.config.mjs`), and verified `npx prisma generate`, `npm run typecheck`, `npm run lint`, and `npm run build`.
-- **Repository & Documentation Setup:** Added `README.md` and `CHANGELOG.md` and pushed Stage 0 + Stage 1 baseline to GitHub (`origin/main`).
+- **Next.js App Router + TypeScript Application:** Initialized Next.js `15.1.7` with React `19`, TypeScript `5.7.3`, and strict compiler checking.
+- **Design System Tokens & Styling:** Configured Tailwind CSS `3.4.17` (`tailwind.config.ts`) and `app/globals.css` with MIRA's Warm Stone & Quiet Luxury palette.
+- **UI Primitives (`components/ui/`):** Added reusable `Button`, `Badge`, and `Card` primitives.
+- **Database & Environment Plumbing:** Configured `prisma/schema.prisma`, Prisma singleton (`lib/db/prisma.ts`), Zod env schema (`lib/validations/env.ts`), `.env.example`, and `/api/health`.
+- **Repository & Documentation Setup:** Initialized GitHub repo on `origin/main` with `README.md` and `CHANGELOG.md`.
 
 ---
 
 ## [Stage 0] — Planning & Architecture Specification (2026-11-16)
 
 ### Specifications Created
-- **`AGENTS.md`:** Established non-negotiable business invariants (manufacturer-owned D2C, tiered pricing, Indian finished-garment sizing in cm, lean QC gate, portal-managed zero-developer catalogue, `ShippingProvider` abstraction, integer paise & `decimal.js`, GST isolation).
-- **`DEVELOPMENT_ROADMAP.md` & `MIRA_12_STAGES_ROADMAP_REFERENCE.md`:** Established the 12-stage controlled implementation roadmap and progress tracker.
-- **`docs/PROJECT_REQUIREMENTS.md`:** Defined functional scope, pricing tiers, sitemap, customer journeys, and admin journeys.
-- **`docs/SYSTEM_ARCHITECTURE.md`:** Specified the modular monolith, Next.js on-demand cache revalidation, Cloudinary signed upload flow, shipping abstraction, GST invoicing module, and cost ledger isolation.
-- **`docs/DATABASE_DESIGN.md`:** Designed the 32-entity normalized PostgreSQL schema and ERD.
-- **`docs/API_DESIGN.md`:** Defined REST/App Router API endpoints for Storefront, Admin Portal, and Webhooks.
-- **`docs/DESIGN_SYSTEM.md`:** Defined Quiet Luxury visual tokens, typography scale, and 9 screen wireframes including the 5-step non-technical Admin Product Builder.
-- **`docs/THIRD_PARTY_INTEGRATIONS.md` & `docs/EXECUTION_PLAN.md`:** Documented external integration contracts (Cloudinary, Razorpay, Shiprocket, Resend, Vercel, Neon) and execution gates.
+- Authored `AGENTS.md`, `DEVELOPMENT_ROADMAP.md`, `MIRA_12_STAGES_ROADMAP_REFERENCE.md`, and 7 technical architecture specifications in `docs/`.

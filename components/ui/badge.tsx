@@ -3,19 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider transition-colors",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-mira-warm-black text-mira-off-white shadow hover:bg-mira-black",
+          "border-transparent bg-mira-ink-primary text-mira-canvas",
         secondary:
-          "border-transparent bg-mira-sand text-mira-warm-black hover:bg-mira-taupe-light",
+          "border-mira-border bg-mira-surface text-mira-ink-primary",
         destructive:
-          "border-transparent bg-red-100 text-red-800 border-red-200",
-        outline: "text-mira-warm-black border-mira-taupe-light",
-        accent: "border-transparent bg-mira-terracotta/10 text-mira-terracotta border-mira-terracotta/20",
-        olive: "border-transparent bg-mira-olive/10 text-mira-olive border-mira-olive/20",
+          "border-red-200 bg-red-50 text-mira-danger",
+        outline: "text-mira-ink-primary border-mira-border",
+        accent: "border-mira-bronze/30 bg-mira-bronze/10 text-mira-bronze",
+        success: "border-mira-success/30 bg-mira-success/10 text-mira-success",
+        warning: "border-mira-warning/30 bg-mira-warning/10 text-mira-warning",
       },
     },
     defaultVariants: {
