@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* MIRA Warm Stone & Quiet Luxury Palette */
+    --background: 42 22% 95%; /* #F7F5F0 */
+    --foreground: 60 4% 9%;   /* #181816 */
+
+    --card: 0 0% 100%;        /* #FFFFFF */
+    --card-foreground: 60 4% 9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 60 4% 9%;
+
+    --primary: 60 4% 9%;      /* #181816 */
+    --primary-foreground: 42 22% 95%; /* #F7F5F0 */
+
+    --secondary: 40 17% 92%;  /* #EFECE6 */
+    --secondary-foreground: 60 4% 9%;
+
+    --muted: 39 15% 90%;
+    --muted-foreground: 36 6% 42%; /* #5C5852 */
+
+    --accent: 25 40% 39%;     /* #8C5E3C Bronze */
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 4 52% 41%; /* #9E3A33 */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 41 19% 84%;     /* #DDD8CE */
+    --input: 41 19% 84%;
+    --ring: 60 4% 9%;
+
+    --radius: 0.125rem;       /* 2px architectural subtle radius */
+
+    /* Custom MIRA Direct Hex Tokens */
+    --mira-canvas: #F7F5F0;
+    --mira-surface: #EFECE6;
+    --mira-elevated: #FFFFFF;
+    --mira-ink-primary: #181816;
+    --mira-ink-secondary: #5C5852;
+    --mira-ink-muted: #8E887E;
+    --mira-border: #DDD8CE;
+    --mira-bronze: #8C5E3C;
+
+    /* Typography Font Stacks */
+    --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}

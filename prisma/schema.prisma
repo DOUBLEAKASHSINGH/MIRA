@@ -1,0 +1,22 @@
+// MIRA Prisma Schema — PostgreSQL
+// Datasource and Client Generator
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Initial System Health & Configuration Model for Stage 1
+model SystemHealth {
+  id        String   @id @default(cuid())
+  status    String   @default("HEALTHY")
+  version   String   @default("0.1.0")
+  checkedAt DateTime @default(now())
+
+  @@map("system_health")
+}
