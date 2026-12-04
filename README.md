@@ -30,7 +30,7 @@
 
 1. **100% Dynamic Storefront (`/`, `/men`, `/women`, `/new-in`, `/collections`, `/categories`, `/search`, `/products/[slug]`, `/cart`, `/track`, `/sitemap.xml`):**
    - Homepage with DB-driven **Shop by Category** grid, `3:4` portrait product cards with hover crossfade, URL-persisted facet filters (category, size, colour swatch, fit, custom price range, in-stock), and sorting.
-   - PDP with Cloudinary gallery + zoom lightbox, real-time SKU stock badges (`In Stock — X left`), interactive Indian Size Guide Modal (`cm / in` toggle + flat-garment measurement diagram), PIN code serviceability checker, storytelling tabs, and verified customer reviews.
+   - PDP with Cloudinary gallery + zoom lightbox, real-time SKU stock badges (`In Stock — X left`), inline intended fit-ease communication (`SLIM`, `REGULAR`, `RELAXED`, `OVERSIZED`), interactive Indian Size Guide Modal (`cm / in` toggle + garment-specific flat measurement diagrams for shirts incl. collar, trousers incl. front rise & thigh, and dresses incl. hip), PIN code serviceability checker, storytelling tabs, and verified customer reviews.
    - Slide-over `CartDrawer` & `/cart` with ₹1,999 free-shipping progress bar, promo codes, and guest-to-user cart merge.
    - Public & account parcel tracking (`/track?order=...`), Resend transactional emails with GST Tax Invoice attachment, and dynamic SEO `sitemap.xml` + `robots.txt`.
 2. **Authentication & Customer Account (`/auth/*`, `/account/*`):**

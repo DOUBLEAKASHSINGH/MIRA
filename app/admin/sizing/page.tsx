@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { prisma } from "@/lib/db/prisma";
 import { cmToInches } from "@/lib/money";
+import { FIT_EASE_ORDER, FIT_EASE_PROFILES } from "@/lib/sizing/standards";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -52,6 +53,34 @@ export default async function AdminSizingPage() {
           </Button>
         </Link>
       </div>
+
+      {/* Intended Fit Ease Framework */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="font-serif text-xl">Intended Fit &amp; Ease Communication Scale</h2>
+          <p className="text-xs text-mira-ink-secondary">
+            Every ProductSizeSpecification specifies one of four standardized fit cuts so shoppers know tailored closeness vs intentional drape.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {FIT_EASE_ORDER.map((label) => {
+            const p = FIT_EASE_PROFILES[label];
+            return (
+              <div key={label} className="border border-mira-border bg-white p-3.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] uppercase tracking-widest font-semibold">
+                    {p.label}
+                  </span>
+                  <span className="text-[10px] text-mira-bronze font-medium">
+                    {p.easeRangeCm}
+                  </span>
+                </div>
+                <p className="text-xs text-mira-ink-secondary leading-snug">{p.drapeSummary}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Size Standards & Sizes */}
       <section className="space-y-3">

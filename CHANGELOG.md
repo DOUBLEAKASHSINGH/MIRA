@@ -4,6 +4,23 @@ All notable changes, architectural milestones, and new features implemented in *
 
 ---
 
+## [Indian Sizing & Fit Ease Architecture (Section 6)] — (2026-12-04)
+
+### New Features & Enhancements Added
+- **Shared Sizing & Fit-Ease Domain Module (`lib/sizing/standards.ts`):**
+  - Centralized all garment-specific measurement definitions (stored in flat `cm`) and standardized `FIT_EASE_PROFILES` (`SLIM` +2–4 cm, `REGULAR` +4–6 cm, `RELAXED` +6–9 cm, `OVERSIZED` +10–14 cm).
+  - Completed garment-specific measurement coverage across `SHIRTS` (`Chest`, `Shoulder`, `Length`, `Sleeve`, **`Collar`**), `TROUSERS` (`Waist`, `Hip`, **`Front Rise`**, **`Thigh`**, `Inseam`, `Leg Opening`), and `DRESSES` (`Bust`, `Waist`, **`Hip`**, `Length`).
+- **Storefront PDP & Size Guide Enhancements (`components/storefront/SizeGuideModal.tsx`, `components/storefront/PdpView.tsx`, `services/catalogue.service.ts`):**
+  - Added dedicated flat-garment measurement diagrams for **SHIRTS**, **TROUSERS**, and **DRESSES** (including Collar, Front Rise, Thigh, Leg Opening, Dress Waist, and Hip points).
+  - Added an interactive 4-step **Intended Fit & Ease** scale (`SLIM` · `REGULAR` · `RELAXED` · `OVERSIZED`) with ease allowances and drape guidance inside `SizeGuideModal`, PDP inline summary, and Fit accordion tab.
+  - Highlighted the customer's currently selected PDP size row inside `SizeGuideModal`, keeping one-click `CM` / `INCHES` unit toggle.
+- **Seed Idempotency & Zero-Code Admin Sizing (`prisma/seed.ts`, `app/admin/sizing/page.tsx`, `app/admin/sizing/charts/new/page.tsx`, `app/api/admin/sizing/charts/route.ts`, `components/admin/ProductBuilder.tsx`, `app/api/admin/products/[id]/route.ts`):**
+  - Updated `prisma/seed.ts` and `/api/admin/sizing/charts` to upsert all 15 garment measurement points and entries across Shirts, Trousers, and Dresses.
+  - Added live `cm → in` conversion previews inside `/admin/sizing/charts/new`, standardized Fit Ease overview on `/admin/sizing`, and automatic default `easeNotes` sync in `ProductBuilder` and product save APIs.
+- **Verification:** `npm test` (`tests/core.test.ts` **8/8 passed**), `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm run build` (exit 0, 46 static/dynamic build entries).
+
+---
+
 ## [Complete Website Sitemap Parity (Section 5)] — (2026-12-04)
 
 ### New Features & Enhancements Added

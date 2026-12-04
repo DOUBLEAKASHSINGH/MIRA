@@ -19,6 +19,7 @@ import { useCartStore } from "@/store/cart-store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SizeGuideModal, type SizeGuideData } from "./SizeGuideModal";
+import { getFitEaseProfile } from "@/lib/sizing/standards";
 
 export interface PdpProductData {
   id: string;
@@ -126,6 +127,7 @@ export function PdpView({
     product.variants.find((v) => v.id === selectedVariantId) ||
     variantsForColour[0] ||
     product.variants[0];
+  const fitProfile = getFitEaseProfile(product.sizeGuide?.fitLabel || product.fitLabel);
 
   function handleColourSelect(colourName: string) {
     setSelectedColour(colourName);
@@ -407,15 +409,24 @@ export function PdpView({
               })}
             </div>
 
-            {/* SKU Stock Availability Badge */}
-            <div className="pt-1">
-              {stock <= 0 ? (
-                <Badge variant="destructive">Sold Out</Badge>
-              ) : stock <= 3 ? (
-                <Badge variant="warning">Only {stock} left in stock</Badge>
-              ) : (
-                <Badge variant="success">In Stock — {stock} left</Badge>
-              )}
+            {/* Intended Fit Ease & Stock Availability */}
+            <div className="pt-1 space-y-2">
+              <div className="border border-mira-border bg-white px-3 py-2 text-[11px] text-mira-ink-secondary">
+                <span className="font-semibold text-mira-ink-primary uppercase tracking-wider">
+                  {fitProfile.shortTag} ({fitProfile.easeRangeCm})
+                </span>
+                <span className="mx-1.5">·</span>
+                <span>{product.sizeGuide?.easeNotes || fitProfile.drapeSummary}</span>
+              </div>
+              <div>
+                {stock <= 0 ? (
+                  <Badge variant="destructive">Sold Out</Badge>
+                ) : stock <= 3 ? (
+                  <Badge variant="warning">Only {stock} left in stock</Badge>
+                ) : (
+                  <Badge variant="success">In Stock — {stock} left</Badge>
+                )}
+              </div>
             </div>
           </div>
 
@@ -491,6 +502,13 @@ export function PdpView({
                 title: "Garment Silhouette, Highlights & Fit",
                 content: (
                   <div className="space-y-3 text-xs text-mira-ink-secondary leading-relaxed">
+                    <div className="border border-mira-border bg-mira-canvas p-3 space-y-1">
+                      <p className="font-semibold text-mira-ink-primary uppercase tracking-wider text-[11px]">
+                        Intended Fit: {fitProfile.shortTag} ({fitProfile.easeRangeCm})
+                      </p>
+                      <p>{product.sizeGuide?.easeNotes || fitProfile.drapeSummary}</p>
+                      <p className="text-[11px] text-mira-ink-muted">{fitProfile.bodyGuidance}</p>
+                    </div>
                     <p>{product.fullDescription}</p>
                     {product.highlights.length > 0 && (
                       <ul className="list-disc pl-4 space-y-1">
@@ -656,6 +674,7 @@ export function PdpView({
           onClose={() => setSizeGuideOpen(false)}
           productName={product.name}
           sizeGuide={product.sizeGuide}
+          selectedSizeLabel={activeVariant?.sizeLabel}
         />
       )}
 

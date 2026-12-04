@@ -3,52 +3,30 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-
-const GROUPS = {
-  SHIRTS: {
-    sizes: ["XS", "S", "M", "L", "XL"],
-    points: [
-      { key: "CHEST_CIRCUMFERENCE", label: "Chest (cm)" },
-      { key: "SHOULDER_WIDTH", label: "Shoulder (cm)" },
-      { key: "GARMENT_LENGTH", label: "Length (cm)" },
-      { key: "SLEEVE_LENGTH", label: "Sleeve (cm)" },
-    ],
-  },
-  TROUSERS: {
-    sizes: ["28", "30", "32", "34", "36"],
-    points: [
-      { key: "WAIST", label: "Waist (cm)" },
-      { key: "HIP", label: "Hip (cm)" },
-      { key: "INSEAM", label: "Inseam (cm)" },
-      { key: "LEG_OPENING", label: "Hem (cm)" },
-    ],
-  },
-  DRESSES: {
-    sizes: ["XS", "S", "M", "L", "XL"],
-    points: [
-      { key: "BUST", label: "Bust (cm)" },
-      { key: "DRESS_WAIST", label: "Waist (cm)" },
-      { key: "DRESS_LENGTH", label: "Length (cm)" },
-    ],
-  },
-};
+import { cmToInches } from "@/lib/money";
+import {
+  GARMENT_SIZE_LADDERS,
+  getMeasurementPointsForGroup,
+  type SizingGarmentGroup,
+} from "@/lib/sizing/standards";
 
 export default function NewSizeChartPage() {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [group, setGroup] = useState<"SHIRTS" | "TROUSERS" | "DRESSES">("SHIRTS");
+  const [group, setGroup] = useState<SizingGarmentGroup>("SHIRTS");
   const [notes, setNotes] = useState("");
   const [grid, setGrid] = useState<Record<string, Record<string, string>>>({});
   const [error, setError] = useState<string | null>(null);
 
-  const cfg = GROUPS[group];
+  const sizes = GARMENT_SIZE_LADDERS[group];
+  const points = getMeasurementPointsForGroup(group);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const measurements = cfg.sizes.map((sz) => ({
+    const measurements = sizes.map((sz) => ({
       sizeLabel: sz,
-      entries: cfg.points
+      entries: points
         .map((pt) => ({
           measurementKey: pt.key,
           finishedValueCm: Number(grid[sz]?.[pt.key] || 0),
@@ -75,8 +53,13 @@ export default function NewSizeChartPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <h1 className="font-serif text-3xl">Create Custom Finished-Garment Size Chart</h1>
+    <div className="space-y-6 max-w-5xl">
+      <div>
+        <h1 className="font-serif text-3xl">Create Custom Finished-Garment Size Chart</h1>
+        <p className="text-xs text-mira-ink-secondary mt-1">
+          Enter flat-laid finished garment measurements in centimetres (cm). Storefront automatically renders the CM / IN toggle.
+        </p>
+      </div>
 
       {error && (
         <div className="border border-red-200 bg-red-50 p-3 text-xs text-mira-danger">
@@ -105,14 +88,12 @@ export default function NewSizeChartPage() {
             </label>
             <select
               value={group}
-              onChange={(e) =>
-                setGroup(e.target.value as "SHIRTS" | "TROUSERS" | "DRESSES")
-              }
+              onChange={(e) => setGroup(e.target.value as SizingGarmentGroup)}
               className="w-full border border-mira-border px-3 py-2 text-sm"
             >
-              <option value="SHIRTS">Shirts &amp; Tops (XS–XL)</option>
-              <option value="TROUSERS">Trousers &amp; Bottoms (28–36)</option>
-              <option value="DRESSES">Dresses &amp; Co-ords (XS–XL)</option>
+              <option value="SHIRTS">Shirts &amp; Tops (XS–XL · 5 points incl. Collar)</option>
+              <option value="TROUSERS">Trousers &amp; Bottoms (28–36 · 6 points incl. Front Rise &amp; Thigh)</option>
+              <option value="DRESSES">Dresses &amp; Co-ords (XS–XL · 4 points incl. Hip)</option>
             </select>
           </div>
         </div>
@@ -130,32 +111,44 @@ export default function NewSizeChartPage() {
             <thead className="bg-mira-surface border-b border-mira-border">
               <tr>
                 <th className="p-3">Size</th>
-                {cfg.points.map((pt) => (
-                  <th key={pt.key} className="p-3">{pt.label}</th>
+                {points.map((pt) => (
+                  <th key={pt.key} className="p-3" title={pt.measurementMethod}>
+                    {pt.shortLabel}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-mira-border">
-              {cfg.sizes.map((sz) => (
+              {sizes.map((sz) => (
                 <tr key={sz}>
                   <td className="p-3 font-semibold">{sz}</td>
-                  {cfg.points.map((pt) => (
-                    <td key={pt.key} className="p-2">
-                      <input
-                        type="number"
-                        step="0.1"
-                        placeholder="0.0"
-                        value={grid[sz]?.[pt.key] || ""}
-                        onChange={(e) =>
-                          setGrid((prev) => ({
-                            ...prev,
-                            [sz]: { ...(prev[sz] || {}), [pt.key]: e.target.value },
-                          }))
-                        }
-                        className="w-24 border border-mira-border px-2 py-1 text-xs tabular-nums"
-                      />
-                    </td>
-                  ))}
+                  {points.map((pt) => {
+                    const rawVal = grid[sz]?.[pt.key] || "";
+                    const parsedCm = Number(rawVal);
+                    return (
+                      <td key={pt.key} className="p-2 align-top">
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          placeholder="0.0"
+                          value={rawVal}
+                          onChange={(e) =>
+                            setGrid((prev) => ({
+                              ...prev,
+                              [sz]: { ...(prev[sz] || {}), [pt.key]: e.target.value },
+                            }))
+                          }
+                          className="w-24 border border-mira-border px-2 py-1 text-xs tabular-nums"
+                        />
+                        {parsedCm > 0 && (
+                          <div className="mt-0.5 text-[10px] text-mira-ink-muted tabular-nums">
+                            {cmToInches(parsedCm)} in
+                          </div>
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>

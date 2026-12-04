@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { FitLabel, Gender, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { cmToInches, toSafePaiseNumber } from "@/lib/money";
+import { getDefaultEaseNote } from "@/lib/sizing/standards";
 
 export interface StorefrontProductCard {
   id: string;
@@ -456,7 +457,7 @@ export async function getProductBySlug(slug: string, allowDraftPreview = false) 
             chartName: spec.sizeChart.name,
             garmentGroup: spec.sizeChart.garmentGroup,
             fitLabel: spec.fitLabel,
-            easeNotes: spec.easeNotes,
+            easeNotes: spec.easeNotes || getDefaultEaseNote(spec.fitLabel),
             columns: Array.from(colsMap.values())
               .sort((a, b) => a.order - b.order)
               .map(({ key, label, method }) => ({ key, label, method })),

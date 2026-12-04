@@ -5,6 +5,7 @@ import { apiError, apiSuccess } from "@/lib/api/response";
 import { CATALOGUE_ROLES, requireApiAdmin } from "@/lib/auth/rbac";
 import { revalidateStorefrontCatalogue } from "@/lib/catalogue/revalidate";
 import { getDefaultLocationId } from "@/services/inventory.service";
+import { getDefaultEaseNote } from "@/lib/sizing/standards";
 
 const variantInputSchema = z.object({
   id: z.string().optional(),
@@ -136,6 +137,7 @@ export async function PUT(
       }
 
       if (d.sizeChartId) {
+        const nextFit = d.fitLabel || prod.fitLabel;
         await tx.productSizeSpecification.updateMany({
           where: { productId: id, isActive: true },
           data: { isActive: false },
@@ -148,10 +150,20 @@ export async function PUT(
           data: {
             productId: id,
             sizeChartId: d.sizeChartId,
-            fitLabel: d.fitLabel || prod.fitLabel,
-            easeNotes: d.easeNotes || null,
+            fitLabel: nextFit,
+            easeNotes: d.easeNotes || getDefaultEaseNote(nextFit),
             version: (maxSpec?.version || 0) + 1,
             isActive: true,
+          },
+        });
+      } else if (d.fitLabel !== undefined || d.easeNotes !== undefined) {
+        await tx.productSizeSpecification.updateMany({
+          where: { productId: id, isActive: true },
+          data: {
+            ...(d.fitLabel !== undefined ? { fitLabel: d.fitLabel } : {}),
+            ...(d.easeNotes !== undefined
+              ? { easeNotes: d.easeNotes || getDefaultEaseNote(d.fitLabel || prod.fitLabel) }
+              : {}),
           },
         });
       }

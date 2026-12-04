@@ -21,7 +21,7 @@
 | **Stage 7** | **Cart & Checkout (Razorpay + COD)** | **COMPLETED** | `/checkout`, `/checkout/confirmation/[id]`, `/api/checkout/quote`, `/api/checkout/orders` (atomic stock reservation), Razorpay order + HMAC verification, COD eligibility rules, `/api/webhooks/razorpay` | Transaction & GST unit tests verified |
 | **Stage 8** | **Orders, Fulfilment & Shipping** | **COMPLETED** | `ShippingProvider` (`MockShippingProvider` + `ShiprocketAdapter`), `/admin/orders/[id]` AWB & 4×6 label generation, `/admin/returns` inspection + restock + GST Credit Notes, `/admin/invoices`, `/admin/settings/tax` | `MockShippingProvider` & invoice tests verified |
 | **Stage 9** | **Manufacturing & Stock Management** | **COMPLETED** | `/admin/production` (`ProductionBatch` Cutting → Stitching → Finishing → QC), `/admin/qc` (QC & `MeasurementInspection` gate blocking unapproved stock), `/admin/inventory` ledger, `/admin/profitability` (`OrderCostLedger`) | Build + unit economics tests verified |
-| **Stage 10** | **Testing, Security & Optimization** | **IN PROGRESS / NEXT** | Core unit test suite (`tests/core.test.ts` 5/5 passing); pending Playwright E2E suite against live PostgreSQL DB & Core Web Vitals audit | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` pass |
+| **Stage 10** | **Testing, Security & Optimization** | **IN PROGRESS / NEXT** | Core unit test suite (`tests/core.test.ts` 8/8 passing); pending Playwright E2E suite against live PostgreSQL DB & Core Web Vitals audit | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` pass |
 | **Stage 11** | **Production Deployment & Launch** | *Pending* | Neon PostgreSQL provisioning (`npx prisma db push && npm run db:seed`), Cloudinary/Razorpay/Shiprocket keys, Vercel deployment | Pending live DB & hosting credentials |
 
 ---
@@ -33,7 +33,7 @@
   - `npx prisma generate` — Passed
   - `npm run typecheck` (`tsc --noEmit`) — 0 errors
   - `npm run lint` (`eslint .`) — 0 errors, 0 warnings
-  - `npm test` (`tests/core.test.ts`) — 5/5 tests passed (Decimal.js paise math, Indian state codes, CGST/SGST vs IGST engine, `MockShippingProvider`, unit economics)
+  - `npm test` (`tests/core.test.ts`) — 8/8 tests passed (Decimal.js paise math, Indian state codes, CGST/SGST vs IGST engine, `MockShippingProvider`, unit economics, Indian garment-specific sizing & fit ease profiles)
   - `npm run build` (`next build`) — Exit code 0 (all storefront, account, admin, and webhook routes compiled cleanly)
 
 ---

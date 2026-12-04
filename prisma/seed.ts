@@ -1,5 +1,10 @@
 import { PrismaClient, FitLabel, Gender } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import {
+  GARMENT_MEASUREMENT_DEFINITIONS,
+  GARMENT_SIZE_LADDERS,
+  getDefaultEaseNote,
+} from "../lib/sizing/standards";
 
 const prisma = new PrismaClient();
 
@@ -736,11 +741,9 @@ async function main() {
     });
   }
 
-  const sizeGroups: Array<{ group: string; labels: string[] }> = [
-    { group: "SHIRTS", labels: ["XS", "S", "M", "L", "XL"] },
-    { group: "TROUSERS", labels: ["28", "30", "32", "34", "36"] },
-    { group: "DRESSES", labels: ["XS", "S", "M", "L", "XL"] },
-  ];
+  const sizeGroups = (Object.entries(GARMENT_SIZE_LADDERS) as Array<[string, string[]]>).map(
+    ([group, labels]) => ({ group, labels })
+  );
 
   const sizeByGroupAndLabel = new Map<string, { id: string; label: string }[]>();
   for (const sg of sizeGroups) {
@@ -768,26 +771,23 @@ async function main() {
     sizeByGroupAndLabel.set(sg.group, list);
   }
 
-  const measurementDefs = [
-    { key: "CHEST_CIRCUMFERENCE", displayLabel: "Chest Width (Flat)", garmentGroup: "SHIRTS", measurementMethod: "Measured flat 2.5 cm below armhole seam", sortOrder: 1 },
-    { key: "SHOULDER_WIDTH", displayLabel: "Shoulder Width", garmentGroup: "SHIRTS", measurementMethod: "Measured straight from shoulder seam to seam", sortOrder: 2 },
-    { key: "GARMENT_LENGTH", displayLabel: "Garment Length", garmentGroup: "SHIRTS", measurementMethod: "Measured from high point shoulder to bottom hem", sortOrder: 3 },
-    { key: "SLEEVE_LENGTH", displayLabel: "Sleeve Length", garmentGroup: "SHIRTS", measurementMethod: "Measured from shoulder seam down to cuff edge", sortOrder: 4 },
-    { key: "WAIST", displayLabel: "Waist (Flat)", garmentGroup: "TROUSERS", measurementMethod: "Measured flat across top waistband edge", sortOrder: 1 },
-    { key: "HIP", displayLabel: "Hip Width (Flat)", garmentGroup: "TROUSERS", measurementMethod: "Measured flat 20 cm below top waistband", sortOrder: 2 },
-    { key: "INSEAM", displayLabel: "Inseam Length", garmentGroup: "TROUSERS", measurementMethod: "Measured from crotch seam to bottom hem", sortOrder: 3 },
-    { key: "LEG_OPENING", displayLabel: "Hem Opening", garmentGroup: "TROUSERS", measurementMethod: "Measured flat across trouser leg bottom", sortOrder: 4 },
-    { key: "BUST", displayLabel: "Bust Width (Flat)", garmentGroup: "DRESSES", measurementMethod: "Measured flat across underarm seam", sortOrder: 1 },
-    { key: "DRESS_WAIST", displayLabel: "Waist Width (Flat)", garmentGroup: "DRESSES", measurementMethod: "Measured flat at natural waist seam", sortOrder: 2 },
-    { key: "DRESS_LENGTH", displayLabel: "Total Length", garmentGroup: "DRESSES", measurementMethod: "Measured from shoulder seam to hem", sortOrder: 3 },
-  ];
-
   const measurementMap = new Map<string, string>();
-  for (const m of measurementDefs) {
+  for (const m of GARMENT_MEASUREMENT_DEFINITIONS) {
     const rec = await prisma.garmentMeasurement.upsert({
       where: { key: m.key },
-      update: {},
-      create: m,
+      update: {
+        displayLabel: m.displayLabel,
+        garmentGroup: m.garmentGroup,
+        measurementMethod: m.measurementMethod,
+        sortOrder: m.sortOrder,
+      },
+      create: {
+        key: m.key,
+        displayLabel: m.displayLabel,
+        garmentGroup: m.garmentGroup,
+        measurementMethod: m.measurementMethod,
+        sortOrder: m.sortOrder,
+      },
     });
     measurementMap.set(m.key, rec.id);
   }
@@ -796,31 +796,31 @@ async function main() {
     SHIRTS: {
       name: "MIRA Indian Shirt & Top Finished Dimensions",
       measurements: {
-        XS: { CHEST_CIRCUMFERENCE: 51.0, SHOULDER_WIDTH: 44.0, GARMENT_LENGTH: 72.0, SLEEVE_LENGTH: 60.5 },
-        S: { CHEST_CIRCUMFERENCE: 53.5, SHOULDER_WIDTH: 45.5, GARMENT_LENGTH: 73.5, SLEEVE_LENGTH: 61.5 },
-        M: { CHEST_CIRCUMFERENCE: 56.0, SHOULDER_WIDTH: 47.0, GARMENT_LENGTH: 75.0, SLEEVE_LENGTH: 62.5 },
-        L: { CHEST_CIRCUMFERENCE: 58.5, SHOULDER_WIDTH: 48.5, GARMENT_LENGTH: 76.5, SLEEVE_LENGTH: 63.5 },
-        XL: { CHEST_CIRCUMFERENCE: 61.0, SHOULDER_WIDTH: 50.0, GARMENT_LENGTH: 78.0, SLEEVE_LENGTH: 64.5 },
+        XS: { CHEST_CIRCUMFERENCE: 51.0, SHOULDER_WIDTH: 44.0, GARMENT_LENGTH: 72.0, SLEEVE_LENGTH: 60.5, COLLAR: 37.0 },
+        S: { CHEST_CIRCUMFERENCE: 53.5, SHOULDER_WIDTH: 45.5, GARMENT_LENGTH: 73.5, SLEEVE_LENGTH: 61.5, COLLAR: 38.5 },
+        M: { CHEST_CIRCUMFERENCE: 56.0, SHOULDER_WIDTH: 47.0, GARMENT_LENGTH: 75.0, SLEEVE_LENGTH: 62.5, COLLAR: 40.0 },
+        L: { CHEST_CIRCUMFERENCE: 58.5, SHOULDER_WIDTH: 48.5, GARMENT_LENGTH: 76.5, SLEEVE_LENGTH: 63.5, COLLAR: 41.5 },
+        XL: { CHEST_CIRCUMFERENCE: 61.0, SHOULDER_WIDTH: 50.0, GARMENT_LENGTH: 78.0, SLEEVE_LENGTH: 64.5, COLLAR: 43.0 },
       } as Record<string, Record<string, number>>,
     },
     TROUSERS: {
       name: "MIRA Indian Trouser Finished Dimensions",
       measurements: {
-        "28": { WAIST: 37.5, HIP: 49.0, INSEAM: 75.0, LEG_OPENING: 21.0 },
-        "30": { WAIST: 40.0, HIP: 51.5, INSEAM: 76.0, LEG_OPENING: 21.5 },
-        "32": { WAIST: 42.5, HIP: 54.0, INSEAM: 77.0, LEG_OPENING: 22.0 },
-        "34": { WAIST: 45.0, HIP: 56.5, INSEAM: 78.0, LEG_OPENING: 22.5 },
-        "36": { WAIST: 47.5, HIP: 59.0, INSEAM: 78.5, LEG_OPENING: 23.0 },
+        "28": { WAIST: 37.5, HIP: 49.0, FRONT_RISE: 27.5, THIGH: 31.0, INSEAM: 75.0, LEG_OPENING: 21.0 },
+        "30": { WAIST: 40.0, HIP: 51.5, FRONT_RISE: 28.5, THIGH: 32.5, INSEAM: 76.0, LEG_OPENING: 21.5 },
+        "32": { WAIST: 42.5, HIP: 54.0, FRONT_RISE: 29.5, THIGH: 34.0, INSEAM: 77.0, LEG_OPENING: 22.0 },
+        "34": { WAIST: 45.0, HIP: 56.5, FRONT_RISE: 30.5, THIGH: 35.5, INSEAM: 78.0, LEG_OPENING: 22.5 },
+        "36": { WAIST: 47.5, HIP: 59.0, FRONT_RISE: 31.5, THIGH: 37.0, INSEAM: 78.5, LEG_OPENING: 23.0 },
       } as Record<string, Record<string, number>>,
     },
     DRESSES: {
       name: "MIRA Indian Dress & Co-ord Finished Dimensions",
       measurements: {
-        XS: { BUST: 46.0, DRESS_WAIST: 39.0, DRESS_LENGTH: 118.0 },
-        S: { BUST: 48.5, DRESS_WAIST: 41.5, DRESS_LENGTH: 120.0 },
-        M: { BUST: 51.0, DRESS_WAIST: 44.0, DRESS_LENGTH: 122.0 },
-        L: { BUST: 54.0, DRESS_WAIST: 47.0, DRESS_LENGTH: 124.0 },
-        XL: { BUST: 57.0, DRESS_WAIST: 50.0, DRESS_LENGTH: 125.5 },
+        XS: { BUST: 46.0, DRESS_WAIST: 39.0, DRESS_HIP: 49.0, DRESS_LENGTH: 118.0 },
+        S: { BUST: 48.5, DRESS_WAIST: 41.5, DRESS_HIP: 51.5, DRESS_LENGTH: 120.0 },
+        M: { BUST: 51.0, DRESS_WAIST: 44.0, DRESS_HIP: 54.0, DRESS_LENGTH: 122.0 },
+        L: { BUST: 54.0, DRESS_WAIST: 47.0, DRESS_HIP: 57.0, DRESS_LENGTH: 124.0 },
+        XL: { BUST: 57.0, DRESS_WAIST: 50.0, DRESS_HIP: 60.0, DRESS_LENGTH: 125.5 },
       } as Record<string, Record<string, number>>,
     },
   };
@@ -839,21 +839,29 @@ async function main() {
           notes: "Authoritative finished garment dimensions measured flat in cm.",
         },
       });
-      const sizes = sizeByGroupAndLabel.get(group) || [];
-      for (const s of sizes) {
-        const vals = spec.measurements[s.label] || {};
-        for (const [mKey, valCm] of Object.entries(vals)) {
-          const mId = measurementMap.get(mKey);
-          if (mId) {
-            await prisma.sizeChartEntry.create({
-              data: {
+    }
+    const sizes = sizeByGroupAndLabel.get(group) || [];
+    for (const s of sizes) {
+      const vals = spec.measurements[s.label] || {};
+      for (const [mKey, valCm] of Object.entries(vals)) {
+        const mId = measurementMap.get(mKey);
+        if (mId) {
+          await prisma.sizeChartEntry.upsert({
+            where: {
+              sizeChartId_sizeId_garmentMeasurementId: {
                 sizeChartId: chart.id,
                 sizeId: s.id,
                 garmentMeasurementId: mId,
-                finishedValueCm: valCm,
               },
-            });
-          }
+            },
+            update: { finishedValueCm: valCm },
+            create: {
+              sizeChartId: chart.id,
+              sizeId: s.id,
+              garmentMeasurementId: mId,
+              finishedValueCm: valCm,
+            },
+          });
         }
       }
     }
@@ -977,12 +985,7 @@ async function main() {
         productId: product.id,
         sizeChartId,
         fitLabel: p.fitLabel,
-        easeNotes:
-          p.fitLabel === "RELAXED"
-            ? "Includes 6–8 cm intended chest/waist ease."
-            : p.fitLabel === "OVERSIZED"
-            ? "Includes 10–12 cm drop-shoulder ease."
-            : "Tailored contemporary fit.",
+        easeNotes: getDefaultEaseNote(p.fitLabel),
         version: 1,
         isActive: true,
       },

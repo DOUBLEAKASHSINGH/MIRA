@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { CATALOGUE_ROLES, requireApiAdmin } from "@/lib/auth/rbac";
 import { getDefaultLocationId } from "@/services/inventory.service";
+import { getDefaultEaseNote } from "@/lib/sizing/standards";
 
 const variantInputSchema = z.object({
   skuCode: z.string().min(2),
@@ -132,7 +133,7 @@ export async function POST(req: NextRequest) {
                   create: {
                     sizeChartId: parsed.data.sizeChartId,
                     fitLabel: parsed.data.fitLabel,
-                    easeNotes: parsed.data.easeNotes || null,
+                    easeNotes: parsed.data.easeNotes || getDefaultEaseNote(parsed.data.fitLabel),
                     version: 1,
                     isActive: true,
                   },

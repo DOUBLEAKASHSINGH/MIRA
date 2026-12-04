@@ -15,6 +15,12 @@ import { calculateOrderTax, type TaxConfigRule } from "../lib/tax";
 import { renderTaxInvoiceHtml } from "../lib/invoicing";
 import { MockShippingProvider } from "../lib/shipping/mock-provider";
 import { computeUnitEconomics } from "../lib/operations/profitability";
+import {
+  FIT_EASE_ORDER,
+  FIT_EASE_PROFILES,
+  getDefaultEaseNote,
+  getMeasurementPointsForGroup,
+} from "../lib/sizing/standards";
 
 test("Money & Decimal.js integer paise arithmetic is deterministic", () => {
   const { taxableValuePaise, totalTaxPaise } = extractInclusiveTax(199000n, 1200);
@@ -298,4 +304,45 @@ test("Admin operational journey: QC tolerance gate (±0.75 cm) and restocked ref
   });
   assert.equal(postRestockedRefund.netRevenueExclTaxPaise, 0n);
   assert.equal(postRestockedRefund.contributionMarginPaise, -15380n);
+});
+
+test("Indian sizing engine defines garment-specific points, cm-to-in conversion, and fit ease profiles", () => {
+  const shirtKeys = getMeasurementPointsForGroup("SHIRTS").map((m) => m.key);
+  assert.deepEqual(shirtKeys, [
+    "CHEST_CIRCUMFERENCE",
+    "SHOULDER_WIDTH",
+    "GARMENT_LENGTH",
+    "SLEEVE_LENGTH",
+    "COLLAR",
+  ]);
+
+  const trouserKeys = getMeasurementPointsForGroup("TROUSERS").map((m) => m.key);
+  assert.deepEqual(trouserKeys, [
+    "WAIST",
+    "HIP",
+    "FRONT_RISE",
+    "THIGH",
+    "INSEAM",
+    "LEG_OPENING",
+  ]);
+
+  const dressKeys = getMeasurementPointsForGroup("DRESSES").map((m) => m.key);
+  assert.deepEqual(dressKeys, [
+    "BUST",
+    "DRESS_WAIST",
+    "DRESS_HIP",
+    "DRESS_LENGTH",
+  ]);
+
+  // Flat-laid cm -> in conversion for shirt length, trouser waist, and dress length
+  assert.equal(cmToInches(75.0), 29.5);
+  assert.equal(cmToInches(42.5), 16.7);
+  assert.equal(cmToInches(122.0), 48.0);
+
+  // Intended ease communication for all 4 fit cuts
+  for (const label of FIT_EASE_ORDER) {
+    const profile = FIT_EASE_PROFILES[label];
+    assert.ok(profile.easeRangeCm.includes("cm"));
+    assert.ok(getDefaultEaseNote(label).includes(profile.shortTag));
+  }
 });

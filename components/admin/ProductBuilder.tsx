@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { getDefaultEaseNote, getFitEaseProfile } from "@/lib/sizing/standards";
 
 interface CategoryOption {
   id: string;
@@ -194,7 +195,7 @@ export function ProductBuilder({
     initial?.sizeChartId || sizeCharts[0]?.id || ""
   );
   const [easeNotes, setEaseNotes] = useState(
-    initial?.easeNotes || "Includes 6–8 cm intended ease across chest/waist."
+    initial?.easeNotes || getDefaultEaseNote(initial?.fitLabel || "RELAXED")
   );
 
   // Tab 5: Shipping & SEO
@@ -707,15 +708,20 @@ export function ProductBuilder({
               </label>
               <select
                 value={fitLabel}
-                onChange={(e) =>
-                  setFitLabel(e.target.value as "REGULAR" | "SLIM" | "RELAXED" | "OVERSIZED")
-                }
+                onChange={(e) => {
+                  const next = e.target.value as "REGULAR" | "SLIM" | "RELAXED" | "OVERSIZED";
+                  const prevDefault = getDefaultEaseNote(fitLabel);
+                  setFitLabel(next);
+                  if (!easeNotes || easeNotes === prevDefault) {
+                    setEaseNotes(getDefaultEaseNote(next));
+                  }
+                }}
                 className="w-full border border-mira-border px-3 py-2 text-sm"
               >
-                <option value="REGULAR">Regular</option>
-                <option value="SLIM">Slim</option>
-                <option value="RELAXED">Relaxed</option>
-                <option value="OVERSIZED">Oversized</option>
+                <option value="REGULAR">Regular (+4 to +6 cm ease)</option>
+                <option value="SLIM">Slim (+2 to +4 cm ease)</option>
+                <option value="RELAXED">Relaxed (+6 to +9 cm ease)</option>
+                <option value="OVERSIZED">Oversized (+10 to +14 cm ease)</option>
               </select>
             </div>
           </div>
@@ -1329,7 +1335,7 @@ export function ProductBuilder({
           </select>
           <div>
             <label className="block text-[11px] uppercase tracking-widest mb-1">
-              Fit &amp; Ease Allowance Notes (Shown in Size Guide Modal)
+              Fit &amp; Ease Allowance Notes (Shown on PDP &amp; Size Guide Modal)
             </label>
             <input
               type="text"
@@ -1337,6 +1343,9 @@ export function ProductBuilder({
               onChange={(e) => setEaseNotes(e.target.value)}
               className="w-full border border-mira-border px-3 py-2 text-sm"
             />
+            <p className="mt-1 text-[11px] text-mira-ink-muted">
+              Active Silhouette: <strong>{getFitEaseProfile(fitLabel).shortTag}</strong> ({getFitEaseProfile(fitLabel).easeRangeCm})
+            </p>
           </div>
         </div>
       )}

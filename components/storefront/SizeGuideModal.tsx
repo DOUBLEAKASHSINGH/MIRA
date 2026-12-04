@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Ruler } from "lucide-react";
 import type { FitLabel } from "@prisma/client";
+import { FIT_EASE_ORDER, getFitEaseProfile } from "@/lib/sizing/standards";
 
 export interface SizeGuideData {
   chartName: string;
@@ -22,20 +23,24 @@ export function SizeGuideModal({
   onClose,
   productName,
   sizeGuide,
+  selectedSizeLabel,
 }: {
   isOpen: boolean;
   onClose: () => void;
   productName: string;
   sizeGuide: SizeGuideData;
+  selectedSizeLabel?: string;
 }) {
   const [unit, setUnit] = useState<"cm" | "in">("cm");
 
   if (!isOpen) return null;
 
+  const fitProfile = getFitEaseProfile(sizeGuide.fitLabel);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative z-10 max-h-[90vh] w-full max-w-3xl overflow-y-auto bg-white border border-mira-border p-6 sm:p-8 shadow-2xl">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-4xl overflow-y-auto bg-white border border-mira-border p-6 sm:p-8 shadow-2xl">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-mira-border pb-4">
           <div>
@@ -56,18 +61,42 @@ export function SizeGuideModal({
           </button>
         </div>
 
-        {/* Fit Notice & Unit Toggle */}
-        <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-mira-canvas border border-mira-border p-4">
-          <div className="space-y-1 text-xs">
-            <p className="font-semibold text-mira-ink-primary uppercase tracking-wider">
-              Fit: {sizeGuide.fitLabel} Cut
-            </p>
+        {/* Intended Fit & Ease Communication + Unit Toggle */}
+        <div className="mt-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4 bg-mira-canvas border border-mira-border p-4">
+          <div className="space-y-2 text-xs flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-mira-ink-primary uppercase tracking-wider">
+                Fit: {fitProfile.shortTag} ({sizeGuide.fitLabel})
+              </span>
+              <span className="border border-mira-bronze/40 bg-white px-2 py-0.5 text-[11px] text-mira-bronze font-medium">
+                {fitProfile.easeRangeCm}
+              </span>
+            </div>
+
+            {/* Visual Fit Scale */}
+            <div className="grid grid-cols-4 gap-1 max-w-md pt-0.5">
+              {FIT_EASE_ORDER.map((step) => {
+                const active = step === sizeGuide.fitLabel;
+                return (
+                  <div
+                    key={step}
+                    className={`border px-2 py-1 text-center text-[10px] uppercase tracking-wider ${
+                      active
+                        ? "border-mira-ink-primary bg-mira-ink-primary text-mira-canvas font-semibold"
+                        : "border-mira-border bg-white text-mira-ink-muted"
+                    }`}
+                  >
+                    {step}
+                  </div>
+                );
+              })}
+            </div>
+
             <p className="text-mira-ink-secondary">
-              {sizeGuide.easeNotes ||
-                "Measurements represent the finished garment laid flat with intended ease, not body measurements."}
+              {sizeGuide.easeNotes || fitProfile.drapeSummary}
             </p>
             <p className="text-[11px] text-mira-ink-muted">
-              Tip: Measure your best-fitting existing garment laid flat on a table and compare.
+              {fitProfile.bodyGuidance} · <strong>Finished garment laid flat</strong> (not body measurements) — lay a favourite existing piece flat to compare.
             </p>
           </div>
 
@@ -116,69 +145,126 @@ export function SizeGuideModal({
               </tr>
             </thead>
             <tbody className="divide-y divide-mira-border">
-              {sizeGuide.rows.map((row) => (
-                <tr key={row.size} className="hover:bg-mira-canvas/60">
-                  <td className="py-3 px-4 font-semibold text-mira-ink-primary">
-                    {row.size}
-                  </td>
-                  {sizeGuide.columns.map((col) => {
-                    const val = row.values[col.key];
-                    return (
-                      <td
-                        key={col.key}
-                        className="py-3 px-4 tabular-nums text-mira-ink-secondary"
-                      >
-                        {val
-                          ? `${unit === "cm" ? val.cm.toFixed(1) : val.in.toFixed(1)} ${unit}`
-                          : "—"}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+              {sizeGuide.rows.map((row) => {
+                const isSelected = selectedSizeLabel === row.size;
+                return (
+                  <tr
+                    key={row.size}
+                    className={
+                      isSelected
+                        ? "bg-mira-bronze/10 font-medium"
+                        : "hover:bg-mira-canvas/60"
+                    }
+                  >
+                    <td className="py-3 px-4 font-semibold text-mira-ink-primary whitespace-nowrap">
+                      {row.size}
+                      {isSelected && (
+                        <span className="ml-2 text-[10px] uppercase tracking-wider text-mira-bronze">
+                          Selected
+                        </span>
+                      )}
+                    </td>
+                    {sizeGuide.columns.map((col) => {
+                      const val = row.values[col.key];
+                      return (
+                        <td
+                          key={col.key}
+                          className="py-3 px-4 tabular-nums text-mira-ink-secondary"
+                        >
+                          {val
+                            ? `${unit === "cm" ? val.cm.toFixed(1) : val.in.toFixed(1)} ${unit}`
+                            : "—"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
 
-        {/* Flat-Garment Diagram & Method */}
+        {/* Garment-Specific Flat-Garment Diagram & Method */}
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6 items-center border-t border-mira-border pt-5">
           <div className="bg-mira-canvas border border-mira-border p-4 flex items-center justify-center">
             {sizeGuide.garmentGroup === "TROUSERS" ? (
-              <svg viewBox="0 0 220 200" className="w-44 h-40 text-mira-ink-primary">
+              <svg viewBox="0 0 240 210" className="w-52 h-44 text-mira-ink-primary">
                 <path
-                  d="M60 20 L160 20 L170 180 L125 180 L110 85 L95 180 L50 180 Z"
+                  d="M65 25 L175 25 L186 188 L138 188 L120 92 L102 188 L54 188 Z"
                   fill="#EFECE6"
                   stroke="currentColor"
                   strokeWidth="1.5"
                 />
-                <line x1="60" y1="26" x2="160" y2="26" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
-                <text x="110" y="14" textAnchor="middle" fontSize="9" fill="#181816">WAIST</text>
-                <line x1="55" y1="62" x2="165" y2="62" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
-                <text x="110" y="57" textAnchor="middle" fontSize="9" fill="#181816">HIP</text>
-                <line x1="115" y1="85" x2="128" y2="178" stroke="#8C5E3C" strokeWidth="1.5" />
-                <text x="148" y="135" fontSize="9" fill="#181816">INSEAM</text>
+                {/* Waist */}
+                <line x1="65" y1="30" x2="175" y2="30" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
+                <text x="120" y="16" textAnchor="middle" fontSize="8.5" fill="#181816">WAIST</text>
+                {/* Hip */}
+                <line x1="60" y1="64" x2="180" y2="64" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
+                <text x="120" y="59" textAnchor="middle" fontSize="8.5" fill="#181816">HIP</text>
+                {/* Front Rise */}
+                <line x1="120" y1="25" x2="120" y2="92" stroke="#8C5E3C" strokeWidth="1.3" />
+                <text x="124" y="82" fontSize="8" fill="#181816">RISE</text>
+                {/* Thigh */}
+                <line x1="59" y1="108" x2="112" y2="108" stroke="#8C5E3C" strokeWidth="1.3" strokeDasharray="3 2" />
+                <text x="85" y="103" textAnchor="middle" fontSize="8" fill="#181816">THIGH</text>
+                {/* Inseam */}
+                <line x1="125" y1="92" x2="140" y2="186" stroke="#8C5E3C" strokeWidth="1.3" />
+                <text x="163" y="142" fontSize="8.5" fill="#181816">INSEAM</text>
+                {/* Leg Opening */}
+                <line x1="54" y1="194" x2="102" y2="194" stroke="#8C5E3C" strokeWidth="1.5" />
+                <text x="78" y="205" textAnchor="middle" fontSize="8" fill="#181816">HEM OPENING</text>
+              </svg>
+            ) : sizeGuide.garmentGroup === "DRESSES" ? (
+              <svg viewBox="0 0 240 210" className="w-52 h-44 text-mira-ink-primary">
+                <path
+                  d="M84 22 L100 18 L120 32 L140 18 L156 22 L176 58 L160 80 L152 72 L154 96 L176 188 L64 188 L86 96 L88 72 L80 80 L64 58 Z"
+                  fill="#EFECE6"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+                {/* Bust */}
+                <line x1="86" y1="74" x2="154" y2="74" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
+                <text x="120" y="69" textAnchor="middle" fontSize="8.5" fill="#181816">BUST (FLAT)</text>
+                {/* Waist */}
+                <line x1="86" y1="100" x2="154" y2="100" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
+                <text x="120" y="95" textAnchor="middle" fontSize="8.5" fill="#181816">WAIST</text>
+                {/* Hip */}
+                <line x1="77" y1="134" x2="163" y2="134" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
+                <text x="120" y="129" textAnchor="middle" fontSize="8.5" fill="#181816">HIP</text>
+                {/* Total Length */}
+                <line x1="186" y1="22" x2="186" y2="188" stroke="#8C5E3C" strokeWidth="1.3" />
+                <text x="191" y="110" fontSize="8" fill="#181816">LENGTH</text>
               </svg>
             ) : (
-              <svg viewBox="0 0 220 200" className="w-44 h-40 text-mira-ink-primary">
+              <svg viewBox="0 0 240 210" className="w-52 h-44 text-mira-ink-primary">
                 <path
-                  d="M70 25 L90 20 L110 30 L130 20 L150 25 L195 65 L175 88 L155 70 L155 175 L65 175 L65 70 L45 88 L25 65 Z"
+                  d="M80 28 L100 20 L120 30 L140 20 L160 28 L210 70 L190 95 L166 74 L166 180 L74 180 L74 74 L50 95 L30 70 Z"
                   fill="#EFECE6"
                   stroke="currentColor"
                   strokeWidth="1.5"
                 />
-                <line x1="70" y1="22" x2="150" y2="22" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
-                <text x="110" y="14" textAnchor="middle" fontSize="9" fill="#181816">SHOULDER</text>
-                <line x1="65" y1="78" x2="155" y2="78" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
-                <text x="110" y="73" textAnchor="middle" fontSize="9" fill="#181816">CHEST (FLAT)</text>
-                <line x1="110" y1="30" x2="110" y2="175" stroke="#8C5E3C" strokeWidth="1.2" />
-                <text x="115" y="135" fontSize="9" fill="#181816">LENGTH</text>
+                {/* Collar */}
+                <path d="M100 20 Q120 36 140 20" fill="none" stroke="#8C5E3C" strokeWidth="1.5" />
+                <text x="120" y="12" textAnchor="middle" fontSize="8" fill="#181816">COLLAR</text>
+                {/* Shoulder */}
+                <line x1="80" y1="28" x2="160" y2="28" stroke="#8C5E3C" strokeWidth="1.4" strokeDasharray="3 2" />
+                <text x="48" y="30" fontSize="8" fill="#181816">SHOULDER</text>
+                {/* Chest Flat */}
+                <line x1="74" y1="84" x2="166" y2="84" stroke="#8C5E3C" strokeWidth="1.5" strokeDasharray="3 2" />
+                <text x="120" y="79" textAnchor="middle" fontSize="8.5" fill="#181816">CHEST (FLAT)</text>
+                {/* Sleeve */}
+                <line x1="164" y1="26" x2="214" y2="68" stroke="#8C5E3C" strokeWidth="1.3" />
+                <text x="195" y="42" fontSize="8" fill="#181816">SLEEVE</text>
+                {/* Length */}
+                <line x1="120" y1="30" x2="120" y2="180" stroke="#8C5E3C" strokeWidth="1.2" />
+                <text x="125" y="140" fontSize="8.5" fill="#181816">LENGTH</text>
               </svg>
             )}
           </div>
 
           <div className="space-y-2.5">
             <h3 className="text-xs uppercase tracking-[0.12em] font-semibold text-mira-ink-primary">
-              How We Measure
+              How We Measure ({sizeGuide.garmentGroup})
             </h3>
             <ul className="space-y-1.5 text-xs text-mira-ink-secondary">
               {sizeGuide.columns.map((col, idx) => (

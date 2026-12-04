@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { CATALOGUE_ROLES, requireApiAdmin } from "@/lib/auth/rbac";
+import { GARMENT_MEASUREMENT_DEFINITIONS } from "@/lib/sizing/standards";
 
 const createChartSchema = z.object({
   name: z.string().min(2).max(120),
@@ -68,10 +69,32 @@ export async function POST(req: NextRequest) {
     });
     const sizeByLabel = new Map(sizes.map((s) => [s.label, s.id]));
 
-    const points = await prisma.garmentMeasurement.findMany();
-    const pointByKey = new Map(points.map((p) => [p.key, p.id]));
+    const groupDefs = GARMENT_MEASUREMENT_DEFINITIONS.filter(
+      (m) => m.garmentGroup === parsed.data.garmentGroup
+    );
 
     const chart = await prisma.$transaction(async (tx) => {
+      for (const m of groupDefs) {
+        await tx.garmentMeasurement.upsert({
+          where: { key: m.key },
+          update: {
+            displayLabel: m.displayLabel,
+            measurementMethod: m.measurementMethod,
+            sortOrder: m.sortOrder,
+          },
+          create: {
+            key: m.key,
+            displayLabel: m.displayLabel,
+            garmentGroup: m.garmentGroup,
+            measurementMethod: m.measurementMethod,
+            sortOrder: m.sortOrder,
+          },
+        });
+      }
+
+      const points = await tx.garmentMeasurement.findMany();
+      const pointByKey = new Map(points.map((p) => [p.key, p.id]));
+
       const created = await tx.sizeChart.create({
         data: {
           name: parsed.data.name,
