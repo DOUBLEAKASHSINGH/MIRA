@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Script from "next/script";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Lock } from "lucide-react";
+import { ShieldCheck, Lock, X, Smartphone, CreditCard, Building2 } from "lucide-react";
 import { INDIAN_STATES } from "@/lib/utils/state";
 import { formatPaiseToINR } from "@/lib/utils";
 import { useCartStore } from "@/store/cart-store";
@@ -30,9 +31,17 @@ interface QuoteData {
   };
 }
 
+interface SandboxModalState {
+  orderId: string;
+  orderNumber: string;
+  razorpayOrderId: string;
+  amountPaise: number;
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { cart, fetchCart } = useCartStore();
+  const idempotencyKeyRef = useRef<string>("");
 
   const [recipientName, setRecipientName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
@@ -49,7 +58,12 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const [sandboxModal, setSandboxModal] = useState<SandboxModalState | null>(null);
+  const [sandboxChannel, setSandboxChannel] = useState<"UPI" | "CARD" | "NETBANKING">("UPI");
+  const [sandboxProcessing, setSandboxProcessing] = useState(false);
+
   useEffect(() => {
+    idempotencyKeyRef.current = `chk_${crypto.randomUUID()}`;
     fetchCart();
     fetch("/api/account/addresses")
       .then((r) => (r.ok ? r.json() : null))
@@ -93,6 +107,39 @@ export default function CheckoutPage() {
     }
   }, [postalCode, stateSubdivisionCode, paymentMethod, cart?.items.length]);
 
+  async function completeSandboxRazorpay() {
+    if (!sandboxModal) return;
+    setSandboxProcessing(true);
+    setSubmitError(null);
+
+    try {
+      const verifyRes = await fetch("/api/payments/razorpay/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: sandboxModal.orderId,
+          razorpayOrderId: sandboxModal.razorpayOrderId,
+          razorpayPaymentId: `pay_test_${Date.now()}`,
+          razorpaySignature: "sandbox",
+          isTestSandbox: true,
+        }),
+      });
+      const verifyJson = await verifyRes.json();
+      if (!verifyRes.ok || !verifyJson.success) {
+        setSubmitError(verifyJson.error?.message || "Payment verification failed.");
+        setSandboxProcessing(false);
+        setSandboxModal(null);
+        return;
+      }
+      await fetchCart();
+      router.push(`/checkout/confirmation/${sandboxModal.orderNumber}`);
+    } catch {
+      setSubmitError("Payment verification failed.");
+      setSandboxProcessing(false);
+      setSandboxModal(null);
+    }
+  }
+
   async function handlePlaceOrder(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
@@ -105,6 +152,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           guestEmail: guestEmail || null,
           paymentMethod,
+          idempotencyKey: idempotencyKeyRef.current || undefined,
           deliveryAddress: {
             recipientName,
             phone,
@@ -123,7 +171,7 @@ export default function CheckoutPage() {
         return;
       }
 
-      const { orderId, orderNumber } = orderJson.data;
+      const { orderId, orderNumber, grandTotalPaise } = orderJson.data;
 
       if (paymentMethod === "COD") {
         await fetchCart();
@@ -131,7 +179,6 @@ export default function CheckoutPage() {
         return;
       }
 
-      // Initialize Razorpay Payment Order
       const payRes = await fetch("/api/payments/razorpay/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -147,30 +194,16 @@ export default function CheckoutPage() {
       const { razorpayOrderId, isTestSandbox } = payJson.data;
 
       if (isTestSandbox) {
-        // Test Sandbox completion
-        const verifyRes = await fetch("/api/payments/razorpay/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            orderId,
-            razorpayOrderId,
-            razorpayPaymentId: `pay_test_${Date.now()}`,
-            razorpaySignature: "sandbox",
-            isTestSandbox: true,
-          }),
+        setSubmitting(false);
+        setSandboxModal({
+          orderId,
+          orderNumber,
+          razorpayOrderId,
+          amountPaise: Number(grandTotalPaise || payJson.data.amount),
         });
-        const verifyJson = await verifyRes.json();
-        if (!verifyRes.ok || !verifyJson.success) {
-          setSubmitError(verifyJson.error?.message || "Payment verification failed.");
-          setSubmitting(false);
-          return;
-        }
-        await fetchCart();
-        router.push(`/checkout/confirmation/${orderNumber}`);
         return;
       }
 
-      // Live Razorpay Modal fallback if script loaded
       const rzpWindow = window as unknown as {
         Razorpay?: new (opts: Record<string, unknown>) => { open: () => void };
       };
@@ -182,6 +215,11 @@ export default function CheckoutPage() {
           name: "MIRA",
           description: `Order ${orderNumber}`,
           order_id: razorpayOrderId,
+          prefill: {
+            name: recipientName,
+            email: guestEmail || undefined,
+            contact: phone,
+          },
           theme: { color: "#181816" },
           handler: async (resp: {
             razorpay_payment_id: string;
@@ -204,7 +242,7 @@ export default function CheckoutPage() {
         });
         rzp.open();
       } else {
-        setSubmitError("Razorpay checkout script not loaded.");
+        setSubmitError("Razorpay checkout script failed to load. Please retry.");
         setSubmitting(false);
       }
     } catch {
@@ -217,6 +255,8 @@ export default function CheckoutPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-8 py-10">
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+
       <div className="flex items-center justify-between border-b border-mira-border pb-4 mb-8">
         <h1 className="font-serif text-3xl">Secure Checkout</h1>
         <span className="inline-flex items-center gap-1.5 text-xs text-mira-success">
@@ -477,7 +517,7 @@ export default function CheckoutPage() {
                   ? "Processing..."
                   : paymentMethod === "COD"
                   ? "Confirm COD Order"
-                  : `Pay ${formatPaiseToINR(
+                  : `Complete & Pay ${formatPaiseToINR(
                       quote?.grandTotalPaise ?? cart?.estimatedTotalPaise ?? 0
                     )}`}
               </Button>
@@ -488,6 +528,75 @@ export default function CheckoutPage() {
             </div>
           </div>
         </form>
+      )}
+
+      {/* Interactive Razorpay Test Sandbox Checkout Modal */}
+      {sandboxModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60" />
+          <div className="relative z-10 w-full max-w-md border border-mira-border bg-white shadow-2xl overflow-hidden">
+            <div className="bg-mira-ink-primary text-mira-canvas px-6 py-4 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-mira-canvas/75">
+                  Razorpay Test Mode
+                </p>
+                <p className="font-serif text-xl">M I R A · {formatPaiseToINR(sandboxModal.amountPaise)}</p>
+                <p className="text-[11px] text-mira-canvas/75">
+                  Order {sandboxModal.orderNumber}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSandboxModal(null)}
+                className="text-mira-canvas/80 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <p className="text-xs uppercase tracking-widest font-semibold text-mira-ink-secondary">
+                Select Payment Option
+              </p>
+
+              <div className="space-y-2">
+                {[
+                  { key: "UPI" as const, label: "UPI (Google Pay, PhonePe, Paytm)", icon: Smartphone },
+                  { key: "CARD" as const, label: "Credit / Debit Card (Visa, Mastercard, RuPay)", icon: CreditCard },
+                  { key: "NETBANKING" as const, label: "Netbanking (HDFC, ICICI, SBI, Axis)", icon: Building2 },
+                ].map((opt) => {
+                  const Icon = opt.icon;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setSandboxChannel(opt.key)}
+                      className={`w-full flex items-center gap-3 border p-3 text-left text-xs ${
+                        sandboxChannel === opt.key
+                          ? "border-mira-ink-primary bg-mira-canvas font-medium"
+                          : "border-mira-border hover:border-mira-ink-muted"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 text-mira-bronze shrink-0" />
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <Button
+                type="button"
+                onClick={completeSandboxRazorpay}
+                disabled={sandboxProcessing}
+                className="w-full h-11"
+              >
+                {sandboxProcessing
+                  ? "Verifying Payment Signature..."
+                  : `Authorize ${sandboxChannel} Payment (${formatPaiseToINR(sandboxModal.amountPaise)})`}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

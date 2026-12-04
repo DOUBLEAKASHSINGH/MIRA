@@ -28,10 +28,11 @@
 
 ## Implemented Capabilities
 
-1. **100% Dynamic Storefront (`/`, `/men`, `/women`, `/new-in`, `/collections`, `/categories`, `/search`, `/products/[slug]`, `/cart`):**
-   - `3:4` portrait product cards with hover crossfade, URL-persisted facet filters (category, size, fit, price tier, in-stock), and sorting.
-   - PDP with Cloudinary gallery + zoom lightbox, real-time SKU stock badges, interactive Indian Size Guide Modal (`cm / in` toggle + flat-garment measurement diagram), PIN code serviceability checker, storytelling tabs, and verified customer reviews.
+1. **100% Dynamic Storefront (`/`, `/men`, `/women`, `/new-in`, `/collections`, `/categories`, `/search`, `/products/[slug]`, `/cart`, `/track`):**
+   - `3:4` portrait product cards with hover crossfade, URL-persisted facet filters (category, size, colour swatch, fit, custom price range, in-stock), and sorting.
+   - PDP with Cloudinary gallery + zoom lightbox, real-time SKU stock badges (`In Stock — X left`), interactive Indian Size Guide Modal (`cm / in` toggle + flat-garment measurement diagram), PIN code serviceability checker, storytelling tabs, and verified customer reviews.
    - Slide-over `CartDrawer` & `/cart` with ₹1,999 free-shipping progress bar, promo codes, and guest-to-user cart merge.
+   - Public & account parcel tracking (`/track?order=...`) and Resend transactional emails with GST Tax Invoice attachment.
 2. **Authentication & Customer Account (`/auth/*`, `/account/*`):**
    - Auth.js v5 Credentials + optional Google OAuth, password reset tokens, order history, live courier tracking, printable GST tax invoices, 7-day return/exchange requests, Indian address book (ISO 3166-2 + GST state codes), and wishlist.
 3. **Zero-Code Admin Portal (`/admin/*`):**

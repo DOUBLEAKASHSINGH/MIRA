@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { issueTaxInvoiceForOrder } from "@/lib/invoicing";
 import { releaseReservedStockAtomic } from "@/services/inventory.service";
+import { sendOrderConfirmationEmail } from "@/lib/email/resend";
 
 export async function POST(req: NextRequest) {
   const rawBody = await req.text();
@@ -94,6 +95,10 @@ export async function POST(req: NextRequest) {
         }
       }
     });
+
+    if (payload.event === "payment.captured" && paymentTx) {
+      void sendOrderConfirmationEmail(paymentTx.orderId);
+    }
 
     return apiSuccess({ processed: true });
   } catch (error) {

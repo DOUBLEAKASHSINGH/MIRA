@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { issueTaxInvoiceForOrder } from "@/lib/invoicing";
 import { resolveRequestCart } from "@/lib/cart/session";
+import { sendOrderConfirmationEmail } from "@/lib/email/resend";
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,6 +18,23 @@ export async function POST(req: NextRequest) {
 
     if (!body.orderId || !body.razorpayOrderId || !body.razorpayPaymentId) {
       return apiError("INVALID_VERIFICATION", "Missing Razorpay verification fields.", 400);
+    }
+
+    // Idempotency check: if already verified & captured, return success immediately
+    const existingCaptured = await prisma.paymentTransaction.findFirst({
+      where: {
+        orderId: body.orderId,
+        gatewayPaymentId: body.razorpayPaymentId,
+        status: "CAPTURED",
+      },
+      include: { order: { select: { orderNumber: true } } },
+    });
+    if (existingCaptured) {
+      return apiSuccess({
+        verified: true,
+        idempotent: true,
+        orderNumber: existingCaptured.order.orderNumber,
+      });
     }
 
     const secret = process.env.RAZORPAY_KEY_SECRET;
@@ -71,6 +89,9 @@ export async function POST(req: NextRequest) {
         data: { couponCode: null },
       });
     }
+
+    // Trigger asynchronous order confirmation email with attached GST Tax Invoice
+    void sendOrderConfirmationEmail(order.id);
 
     return apiSuccess({ verified: true, orderNumber: order.orderNumber });
   } catch (error) {

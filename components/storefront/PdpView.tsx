@@ -414,7 +414,7 @@ export function PdpView({
               ) : stock <= 3 ? (
                 <Badge variant="warning">Only {stock} left in stock</Badge>
               ) : (
-                <Badge variant="success">In Stock — Ready to Dispatch from New Delhi</Badge>
+                <Badge variant="success">In Stock — {stock} left</Badge>
               )}
             </div>
           </div>

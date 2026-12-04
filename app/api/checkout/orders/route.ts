@@ -4,10 +4,12 @@ import { apiError, apiSuccess } from "@/lib/api/response";
 import { resolveRequestCart } from "@/lib/cart/session";
 import { createOrderAtomic } from "@/services/checkout.service";
 import { InsufficientStockError } from "@/services/inventory.service";
+import { sendOrderConfirmationEmail } from "@/lib/email/resend";
 
 const orderSchema = z.object({
   guestEmail: z.string().email().optional().nullable(),
   paymentMethod: z.enum(["RAZORPAY", "COD"]),
+  idempotencyKey: z.string().min(8).max(120).optional(),
   deliveryAddress: z.object({
     recipientName: z.string().min(2),
     phone: z.string().min(10),
@@ -32,13 +34,21 @@ export async function POST(req: NextRequest) {
       return apiError("CART_EMPTY", "Your shopping bag is empty.", 400);
     }
 
+    const idempotencyKey =
+      parsed.data.idempotencyKey || req.headers.get("x-idempotency-key") || undefined;
+
     const order = await createOrderAtomic({
       cartId: cart.id,
       userId,
       guestEmail: parsed.data.guestEmail,
       deliveryAddress: parsed.data.deliveryAddress,
       paymentMethod: parsed.data.paymentMethod,
+      idempotencyKey,
     });
+
+    if (order.paymentMethod === "COD" && order.status === "CONFIRMED") {
+      void sendOrderConfirmationEmail(order.id);
+    }
 
     return apiSuccess(
       {

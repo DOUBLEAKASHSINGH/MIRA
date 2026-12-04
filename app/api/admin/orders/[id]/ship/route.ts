@@ -5,6 +5,7 @@ import { requireApiAdmin } from "@/lib/auth/rbac";
 import { getShippingProvider } from "@/lib/shipping";
 import { dispatchReservedStockAtomic } from "@/services/inventory.service";
 import { MIRA_PICKUP_POSTAL_CODE } from "@/services/checkout.service";
+import { sendShipmentDispatchedEmail } from "@/lib/email/resend";
 
 export async function POST(
   _req: NextRequest,
@@ -147,6 +148,13 @@ export async function POST(
       });
 
       return createdShipment;
+    });
+
+    void sendShipmentDispatchedEmail({
+      orderId: order.id,
+      awbCode: shipment.awbCode,
+      courierName: shipment.courierName,
+      trackingUrl: shipment.trackingUrl,
     });
 
     return apiSuccess({ shipment }, 201);

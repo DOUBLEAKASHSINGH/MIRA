@@ -181,7 +181,18 @@ export async function createOrderAtomic(params: {
   guestEmail?: string | null;
   deliveryAddress: DeliveryAddressPayload;
   paymentMethod: PaymentMethod;
+  idempotencyKey?: string | null;
 }) {
+  if (params.idempotencyKey) {
+    const existingTx = await prisma.paymentTransaction.findUnique({
+      where: { idempotencyKey: params.idempotencyKey },
+      include: { order: { include: { items: true } } },
+    });
+    if (existingTx?.order) {
+      return existingTx.order;
+    }
+  }
+
   if (!isValidIndianPhone(params.deliveryAddress.phone)) {
     throw new Error("Please enter a valid 10-digit Indian mobile number.");
   }
@@ -339,7 +350,7 @@ export async function createOrderAtomic(params: {
           params.paymentMethod === "RAZORPAY"
             ? (BigInt(quote.grandTotalPaise) * 200n) / 10000n // est. 2% Razorpay MDR
             : 0n,
-        idempotencyKey: `pay_init_${order.orderNumber}`,
+        idempotencyKey: params.idempotencyKey || `pay_init_${order.orderNumber}`,
       },
     });
 

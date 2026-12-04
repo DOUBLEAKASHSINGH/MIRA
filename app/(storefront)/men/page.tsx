@@ -19,6 +19,7 @@ export default async function MenPage({
       gender: "MEN",
       categorySlug: sp.category,
       sizes: sp.size?.split(",").filter(Boolean),
+      colours: sp.colour?.split(",").filter(Boolean),
       fits: sp.fit ? [sp.fit as FitLabel] : undefined,
       minPricePaise: sp.minPrice ? Number(sp.minPrice) : undefined,
       maxPricePaise: sp.maxPrice ? Number(sp.maxPrice) : undefined,

@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { sendPasswordResetEmail } from "@/lib/email/resend";
 
 const forgotSchema = z.object({
   email: z.string().email(),
@@ -29,9 +30,7 @@ export async function POST(req: NextRequest) {
           expires,
         },
       });
-      console.info(
-        `[MIRA Auth] Password reset link generated for ${email}: /auth/reset-password/${token}`
-      );
+      void sendPasswordResetEmail({ email, resetToken: token });
     }
 
     return apiSuccess({

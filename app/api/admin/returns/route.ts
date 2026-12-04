@@ -5,6 +5,7 @@ import { apiError, apiSuccess } from "@/lib/api/response";
 import { requireApiAdmin } from "@/lib/auth/rbac";
 import { getDefaultLocationId } from "@/services/inventory.service";
 import { allocateNextDocumentNumber } from "@/lib/invoicing";
+import { sendRefundConfirmationEmail } from "@/lib/email/resend";
 
 const processReturnSchema = z.object({
   returnRequestId: z.string().min(1),
@@ -141,6 +142,7 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      let creditNoteNumber: string | undefined;
       const originalInvoice = rr.order.taxInvoices[0];
       if (originalInvoice) {
         const settings = await tx.taxSettings.findFirst({ where: { isActive: true } });
@@ -149,6 +151,7 @@ export async function POST(req: NextRequest) {
           "CREDIT_NOTE",
           settings?.creditNotePrefix || "MIRA-CN"
         );
+        creditNoteNumber = documentNumber;
         await tx.creditNote.create({
           data: {
             creditNoteNumber: documentNumber,
@@ -178,7 +181,13 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return { updatedReturn, refund };
+      return { updatedReturn, refund, creditNoteNumber };
+    });
+
+    void sendRefundConfirmationEmail({
+      orderId: rr.orderId,
+      refundAmountPaise: result.refund.amountPaise,
+      creditNoteNumber: result.creditNoteNumber,
     });
 
     return apiSuccess(result);

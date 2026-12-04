@@ -14,9 +14,20 @@ interface FilterOption {
 
 const SIZE_OPTIONS = ["XS", "S", "M", "L", "XL", "28", "30", "32", "34", "36"];
 const FIT_OPTIONS = ["REGULAR", "SLIM", "RELAXED", "OVERSIZED"];
+const COLOUR_OPTIONS = [
+  { name: "Warm Oat", hex: "#DFD7CA" },
+  { name: "Chalk White", hex: "#F4F1EA" },
+  { name: "Charcoal", hex: "#2A2927" },
+  { name: "Ink Black", hex: "#181816" },
+  { name: "Stone Olive", hex: "#6B6E58" },
+  { name: "Sandstone", hex: "#CBBFA8" },
+  { name: "Bronze Clay", hex: "#8C5E3C" },
+  { name: "Espresso", hex: "#3D2E27" },
+];
 const PRICE_TIERS = [
   { label: "All Prices", min: "", max: "" },
   { label: "Essentials (₹790 – ₹1,890)", min: "79000", max: "189000" },
+  { label: "₹1,000 – ₹2,500", min: "100000", max: "250000" },
   { label: "Core Contemporary (₹1,990 – ₹3,490)", min: "199000", max: "349000" },
   { label: "Elevated Capsule (₹3,490 – ₹5,490)", min: "349000", max: "549000" },
 ];
@@ -47,11 +58,19 @@ export function PlpBrowser({
 
   const activeCategory = searchParams.get("category") || "";
   const activeSize = searchParams.get("size") || "";
+  const activeColour = searchParams.get("colour") || "";
   const activeFit = searchParams.get("fit") || "";
   const activeSort = searchParams.get("sort") || "featured";
   const activeInStock = searchParams.get("inStockOnly") === "true";
   const activeMinPrice = searchParams.get("minPrice") || "";
   const activeMaxPrice = searchParams.get("maxPrice") || "";
+
+  const [customMinRupees, setCustomMinRupees] = useState(
+    activeMinPrice ? String(Math.round(Number(activeMinPrice) / 100)) : ""
+  );
+  const [customMaxRupees, setCustomMaxRupees] = useState(
+    activeMaxPrice ? String(Math.round(Number(activeMaxPrice) / 100)) : ""
+  );
 
   function updateQuery(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -73,6 +92,7 @@ export function PlpBrowser({
   const hasFilters = Boolean(
     activeCategory ||
       activeSize ||
+      activeColour ||
       activeFit ||
       activeInStock ||
       activeMinPrice ||
@@ -167,7 +187,7 @@ export function PlpBrowser({
 
       {/* Expandable Facet Panel */}
       {filtersOpen && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 border-b border-mira-border bg-white p-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 border-b border-mira-border bg-white p-6">
           <div>
             <p className="text-[11px] uppercase tracking-widest font-semibold mb-2.5">
               Size
@@ -186,6 +206,34 @@ export function PlpBrowser({
                     }`}
                   >
                     {sz}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-[11px] uppercase tracking-widest font-semibold mb-2.5">
+              Colour
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {COLOUR_OPTIONS.map((col) => {
+                const selected = activeColour.split(",").includes(col.name);
+                return (
+                  <button
+                    key={col.name}
+                    onClick={() => updateQuery({ colour: selected ? null : col.name })}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border ${
+                      selected
+                        ? "bg-mira-ink-primary text-mira-canvas border-mira-ink-primary"
+                        : "border-mira-border hover:border-mira-ink-primary"
+                    }`}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 rounded-full border border-mira-ink-muted/50"
+                      style={{ backgroundColor: col.hex }}
+                    />
+                    {col.name}
                   </button>
                 );
               })}
@@ -218,7 +266,7 @@ export function PlpBrowser({
 
           <div>
             <p className="text-[11px] uppercase tracking-widest font-semibold mb-2.5">
-              Price Tier
+              Price Range
             </p>
             <div className="space-y-1.5">
               {PRICE_TIERS.map((tier) => {
@@ -227,12 +275,18 @@ export function PlpBrowser({
                 return (
                   <button
                     key={tier.label}
-                    onClick={() =>
+                    onClick={() => {
+                      setCustomMinRupees(
+                        tier.min ? String(Math.round(Number(tier.min) / 100)) : ""
+                      );
+                      setCustomMaxRupees(
+                        tier.max ? String(Math.round(Number(tier.max) / 100)) : ""
+                      );
                       updateQuery({
                         minPrice: tier.min || null,
                         maxPrice: tier.max || null,
-                      })
-                    }
+                      });
+                    }}
                     className={`block text-left text-xs ${
                       isSelected
                         ? "font-semibold text-mira-ink-primary underline"
@@ -243,6 +297,39 @@ export function PlpBrowser({
                   </button>
                 );
               })}
+              <div className="pt-2 flex items-center gap-1.5">
+                <input
+                  type="number"
+                  placeholder="Min ₹"
+                  value={customMinRupees}
+                  onChange={(e) => setCustomMinRupees(e.target.value)}
+                  className="w-20 border border-mira-border px-2 py-1 text-xs tabular-nums"
+                />
+                <span className="text-xs text-mira-ink-muted">–</span>
+                <input
+                  type="number"
+                  placeholder="Max ₹"
+                  value={customMaxRupees}
+                  onChange={(e) => setCustomMaxRupees(e.target.value)}
+                  className="w-20 border border-mira-border px-2 py-1 text-xs tabular-nums"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateQuery({
+                      minPrice: customMinRupees
+                        ? String(Math.round(Number(customMinRupees) * 100))
+                        : null,
+                      maxPrice: customMaxRupees
+                        ? String(Math.round(Number(customMaxRupees) * 100))
+                        : null,
+                    })
+                  }
+                  className="px-2 py-1 text-[11px] border border-mira-ink-primary bg-mira-ink-primary text-mira-canvas"
+                >
+                  Go
+                </button>
+              </div>
             </div>
           </div>
 

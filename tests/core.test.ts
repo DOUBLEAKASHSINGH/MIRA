@@ -12,6 +12,7 @@ import {
   resolveIndianState,
 } from "../lib/utils/state";
 import { calculateOrderTax, type TaxConfigRule } from "../lib/tax";
+import { renderTaxInvoiceHtml } from "../lib/invoicing";
 import { MockShippingProvider } from "../lib/shipping/mock-provider";
 import { computeUnitEconomics } from "../lib/operations/profitability";
 
@@ -171,4 +172,91 @@ test("Unit economics computes net revenue, gross margin, and contribution margin
   assert.equal(econ.grossMarginPaise, 54000n);
   assert.equal(econ.grossMarginPercent, 60);
   assert.equal(econ.contributionMarginPaise, 40600n);
+});
+
+test("End-to-end customer journey calculations: Poplin Shirt (₹1,990), Size Guide cm/in, MIRA10, Maharashtra IGST & Tax Invoice HTML", () => {
+  // 1. Finished garment cm -> in conversions for Relaxed Poplin Shirt M
+  assert.equal(cmToInches(56.0), 22.0);
+  assert.equal(cmToInches(75.0), 29.5);
+
+  // 2. Price ₹1,990 (199000 paise), MIRA10 10% discount (19900 paise) -> Net ₹1,791 (179100 paise)
+  const unitPrice = 199000n;
+  const discount = applyBps(unitPrice, 1000);
+  assert.equal(discount, 19900n);
+
+  // 3. Inter-state IGST 12% for Maharashtra (27) from Delhi (07)
+  const seller = {
+    legalName: "MIRA Apparel Private Limited",
+    tradeName: "MIRA",
+    gstin: "07AABCM1234F1Z5",
+    gstStateCode: "07",
+    stateSubdivisionCode: "IN-DL",
+    pricesIncludeTax: true,
+  };
+  const rules = new Map<string, TaxConfigRule>([
+    ["6206", { hsnCode: "6206", thresholdPaise: 100000n, rateBpsBelow: 500, rateBpsAbove: 1200 }],
+  ]);
+
+  const tax = calculateOrderTax({
+    seller,
+    placeOfSupplyGstStateCode: "27",
+    lines: [
+      {
+        lineKey: "line_poplin",
+        hsnCode: "6206",
+        quantity: 1,
+        unitPricePaise: unitPrice,
+        discountAllocatedPaise: discount,
+      },
+    ],
+    taxRulesByHsn: rules,
+  });
+
+  assert.equal(tax.taxRegime, "INTER_STATE");
+  assert.equal(tax.taxableValuePaise + tax.igstPaise, 179100n);
+  assert.equal(tax.cgstPaise, 0n);
+  assert.equal(tax.sgstPaise, 0n);
+
+  // 4. GST Tax Invoice HTML attachment generation
+  const html = renderTaxInvoiceHtml({
+    invoice: {
+      invoiceNumber: "MIRA-INV/2026-27/00001",
+      issuedAt: new Date("2026-12-04T12:00:00Z"),
+      sellerGstin: seller.gstin,
+      buyerStateCode: "27",
+      taxRegime: tax.taxRegime,
+      taxableValuePaise: tax.taxableValuePaise,
+      cgstPaise: tax.cgstPaise,
+      sgstPaise: tax.sgstPaise,
+      igstPaise: tax.igstPaise,
+      grandTotalPaise: 179100n,
+      lines: [
+        {
+          description: "Relaxed Poplin Shirt (Warm Oat / M)",
+          hsnCode: "6206",
+          quantity: 1,
+          taxableValuePaise: tax.taxableValuePaise,
+          taxRateBps: 1200,
+          cgstPaise: 0n,
+          sgstPaise: 0n,
+          igstPaise: tax.igstPaise,
+          lineTotalPaise: 179100n,
+        },
+      ],
+    },
+    orderNumber: "MR-2612-JRN001",
+    sellerLegalName: seller.legalName,
+    sellerAddressLine: "Okhla Phase III, New Delhi 110020",
+    shippingAddress: {
+      recipientName: "Aarav Sharma",
+      line1: "Flat 402, Sea Green Apartments",
+      city: "Mumbai",
+      postalCode: "400018",
+      gstStateCode: "27",
+    },
+  });
+
+  assert.ok(html.includes("MIRA-INV/2026-27/00001"));
+  assert.ok(html.includes("Relaxed Poplin Shirt"));
+  assert.ok(html.includes("INTER_STATE"));
 });

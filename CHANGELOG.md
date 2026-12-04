@@ -4,6 +4,24 @@ All notable changes, architectural milestones, and new features implemented in *
 
 ---
 
+## [End-to-End Customer Journey Polish & Resend Emails] — (2026-12-04)
+
+### New Features & Enhancements Added
+- **Transactional Emails via Resend (`lib/email/resend.ts`):**
+  - Implemented `sendOrderConfirmationEmail` attaching the generated GST Tax Invoice (`MIRA-INV/...`) on COD confirmation, Razorpay verification, and `payment.captured` webhook.
+  - Implemented `sendShipmentDispatchedEmail` (courier name, AWB, live `/track?order=...` link), `sendPasswordResetEmail` (15-min reset link), and `sendRefundConfirmationEmail` (refund + Credit Note reference).
+- **Checkout Idempotency & Interactive Razorpay Modal (`app/(storefront)/checkout/page.tsx`):**
+  - Enforced `idempotencyKey` deduplication across `POST /api/checkout/orders` and `POST /api/payments/razorpay/verify`.
+  - Added Razorpay `<Script>` integration plus an interactive UPI/Card/Netbanking Sandbox Modal when test keys aren't configured.
+- **PLP Colour Swatch & Custom Price Range Filters (`components/storefront/PlpBrowser.tsx`):**
+  - Added colour swatch facet filters (`Warm Oat`, `Charcoal`, `Chalk White`, etc.), `₹1,000 – ₹2,500` quick range + custom Min/Max ₹ inputs, and wired `colour` query persistence across `/men`, `/women`, `/new-in`, `/collections/[slug]`, `/categories/[slug]`, and `/search`.
+- **PDP Stock Badge & Public Order Tracker:**
+  - Updated `PdpView.tsx` to display exact `In Stock — {stock} left` availability badges.
+  - Added public `/track` page (`app/(storefront)/track/page.tsx`) for live courier timeline lookup from dispatch emails and footer links.
+- **Verification:** `npm test` (6/6 passed), `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm run build` (exit 0, 44/44 routes).
+
+---
+
 ## [Stages 2–9] — Full Platform Implementation (2026-12-04)
 
 ### New Features & Modules Added

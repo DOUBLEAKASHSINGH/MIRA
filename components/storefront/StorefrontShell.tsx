@@ -293,7 +293,7 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
               Client Care
             </h3>
             <ul className="space-y-2.5 text-xs text-mira-ink-secondary">
-              <li><Link href="/account/orders" className="hover:text-mira-ink-primary">Track Your Order</Link></li>
+              <li><Link href="/track" className="hover:text-mira-ink-primary">Track Your Order</Link></li>
               <li><Link href="/policies/shipping" className="hover:text-mira-ink-primary">Shipping &amp; GST Info</Link></li>
               <li><Link href="/policies/returns" className="hover:text-mira-ink-primary">7-Day Returns &amp; Exchanges</Link></li>
               <li><Link href="/policies/privacy" className="hover:text-mira-ink-primary">Privacy Policy</Link></li>
