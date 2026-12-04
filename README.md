@@ -36,10 +36,10 @@
 2. **Authentication & Customer Account (`/auth/*`, `/account/*`):**
    - Auth.js v5 Credentials + optional Google OAuth, password reset tokens, order history, live courier tracking, printable GST tax invoices, 7-day return/exchange requests, Indian address book (ISO 3166-2 + GST state codes), and wishlist.
 3. **Zero-Code Admin Portal (`/admin/*`):**
-   - Role-protected 5-step `ProductBuilder` (Basic Info, Cloudinary drag-and-drop signed uploader + CDN URL sync + reordering, SKU matrix generator, Indian `cm` size chart builder, shipping & SEO), `DRAFT` → `PREVIEW` → `ACTIVE` → `ARCHIVED` lifecycle with instant `revalidateTag` / `revalidatePath`.
-   - Orders & Fulfilment console with one-click AWB generation & 4×6 thermal label printing via `ShippingProvider` (`MockShippingProvider` & `ShiprocketAdapter`).
-   - Returns inspection & restock disposition (`RESTOCK` / `QUARANTINE` / `SCRAP`) with automatic GST Credit Notes.
-   - Lean `ProductionBatch` console (`Cutting → Stitching → Finishing → QC`), mandatory `QualityInspection` + `MeasurementInspection` gate, SKU `FinishedGoodsInventory` ledger, and admin-only `OrderCostLedger` unit economics.
+   - Role-protected 5-step `ProductBuilder` (Basic Info, drag-and-drop Cloudinary uploader & thumbnail reordering + inline alt-text, SKU matrix generator saved on create & publish, Indian `cm` size chart builder, shipping & SEO), `DRAFT` → `PREVIEW` → `ACTIVE` → `ARCHIVED` lifecycle with instant `revalidateTag` / `revalidatePath`.
+   - Orders & Fulfilment console (`/admin/orders`) with status/search filtering, one-click AWB generation, actual courier rate tracking, and 4×6 thermal PDF label printing via `ShippingProvider` (`MockShippingProvider` & `ShiprocketAdapter`).
+   - Returns & Exchanges console (`/admin/returns`) with inspection, `RESTOCK` / `QUARANTINE` / `SCRAP` disposition, replacement SKU reservation, Razorpay refund API integration, and sequential GST Credit Notes.
+   - Lean `ProductionBatch` console (`Cutting → Stitching → Finishing → QC`), mandatory `QualityInspection` + dynamic `MeasurementInspection` tolerance gate, SKU `FinishedGoodsInventory` ledger, and admin-only `OrderCostLedger` unit economics (`/admin/profitability`).
 4. **Financial & Tax Precision:**
    - All money stored as PostgreSQL signed `BIGINT` integer paise, calculated with `decimal.js`, dynamic intra-state (CGST+SGST) vs inter-state (IGST) calculation, atomic stock reservation (`onHandQty - reservedQty - heldQty >= qty`), and timing-safe Razorpay & shipping webhooks with `WebhookEvent` idempotency.
 
