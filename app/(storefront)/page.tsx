@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Ruler, ShieldCheck } from "lucide-react";
 import {
+  getCachedActiveCategories,
   getCachedActiveCollections,
   getCachedFeaturedProducts,
 } from "@/services/catalogue.service";
@@ -10,9 +11,10 @@ import { Button } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [featuredResult, collections] = await Promise.all([
+  const [featuredResult, collections, categories] = await Promise.all([
     getCachedFeaturedProducts(),
     getCachedActiveCollections(),
+    getCachedActiveCategories(),
   ]);
 
   return (
@@ -151,7 +153,42 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 4. Curated Arrivals (100% DB-Driven) */}
+      {/* 4. Shop by Category (DB-Driven) */}
+      {categories.length > 0 && (
+        <section className="mx-auto max-w-[1440px] px-4 sm:px-10 pt-14">
+          <div className="flex items-end justify-between border-b border-mira-border pb-4 mb-6">
+            <div>
+              <span className="text-[11px] uppercase tracking-[0.16em] text-mira-bronze">
+                Garment Architecture
+              </span>
+              <h2 className="mt-1 font-serif text-3xl">Shop by Category</h2>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {categories.map((cat) => (
+              <Link
+                key={cat.id}
+                href={`/categories/${cat.slug}`}
+                className="group border border-mira-border bg-white p-5 hover:border-mira-ink-primary transition-colors flex flex-col justify-between"
+              >
+                <div>
+                  <h3 className="font-serif text-xl group-hover:underline">{cat.name}</h3>
+                  {cat.description && (
+                    <p className="mt-1.5 text-xs text-mira-ink-secondary line-clamp-2">
+                      {cat.description}
+                    </p>
+                  )}
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1 text-[11px] uppercase tracking-widest text-mira-bronze">
+                  Explore <ArrowRight className="h-3 w-3" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 5. Curated Arrivals (100% DB-Driven) */}
       <section className="mx-auto max-w-[1440px] px-4 sm:px-10 py-16">
         <div className="flex items-end justify-between border-b border-mira-border pb-4 mb-8">
           <div>

@@ -28,15 +28,16 @@
 
 ## Implemented Capabilities
 
-1. **100% Dynamic Storefront (`/`, `/men`, `/women`, `/new-in`, `/collections`, `/categories`, `/search`, `/products/[slug]`, `/cart`, `/track`):**
-   - `3:4` portrait product cards with hover crossfade, URL-persisted facet filters (category, size, colour swatch, fit, custom price range, in-stock), and sorting.
+1. **100% Dynamic Storefront (`/`, `/men`, `/women`, `/new-in`, `/collections`, `/categories`, `/search`, `/products/[slug]`, `/cart`, `/track`, `/sitemap.xml`):**
+   - Homepage with DB-driven **Shop by Category** grid, `3:4` portrait product cards with hover crossfade, URL-persisted facet filters (category, size, colour swatch, fit, custom price range, in-stock), and sorting.
    - PDP with Cloudinary gallery + zoom lightbox, real-time SKU stock badges (`In Stock — X left`), interactive Indian Size Guide Modal (`cm / in` toggle + flat-garment measurement diagram), PIN code serviceability checker, storytelling tabs, and verified customer reviews.
    - Slide-over `CartDrawer` & `/cart` with ₹1,999 free-shipping progress bar, promo codes, and guest-to-user cart merge.
-   - Public & account parcel tracking (`/track?order=...`) and Resend transactional emails with GST Tax Invoice attachment.
+   - Public & account parcel tracking (`/track?order=...`), Resend transactional emails with GST Tax Invoice attachment, and dynamic SEO `sitemap.xml` + `robots.txt`.
 2. **Authentication & Customer Account (`/auth/*`, `/account/*`):**
-   - Auth.js v5 Credentials + optional Google OAuth, password reset tokens, order history, live courier tracking, printable GST tax invoices, 7-day return/exchange requests, Indian address book (ISO 3166-2 + GST state codes), and wishlist.
+   - Auth.js v5 Credentials + optional Google OAuth (`Continue with Google` on `/auth/login`), password reset tokens, order history, live courier tracking, printable GST tax invoices, 7-day return/exchange requests, full CRUD Indian address book (ISO 3166-2 + GST state codes), and wishlist.
 3. **Zero-Code Admin Portal (`/admin/*`):**
-   - Role-protected 5-step `ProductBuilder` (Basic Info, drag-and-drop Cloudinary uploader & thumbnail reordering + inline alt-text, SKU matrix generator saved on create & publish, Indian `cm` size chart builder, shipping & SEO), `DRAFT` → `PREVIEW` → `ACTIVE` → `ARCHIVED` lifecycle with instant `revalidateTag` / `revalidatePath`.
+   - Role-protected product management console (`/admin/products`) with search, status tabs, inline quick price/stock/publish toggles, plus 5-step `ProductBuilder` (Basic Info, drag-and-drop Cloudinary uploader & thumbnail reordering + inline alt-text, SKU matrix generator saved on create & publish, Indian `cm` size chart builder, shipping & SEO) and instant `revalidateTag` / `revalidatePath`.
+   - Parent/subcategory hierarchy (`/admin/categories`), seasonal collections with Cloudinary hero upload (`/admin/collections`), Indian Size Standards, measurement points & matrix previews (`/admin/sizing`), and seller GSTIN + configurable HSN `TaxRate` slabs (`/admin/settings/tax`).
    - Orders & Fulfilment console (`/admin/orders`) with status/search filtering, one-click AWB generation, actual courier rate tracking, and 4×6 thermal PDF label printing via `ShippingProvider` (`MockShippingProvider` & `ShiprocketAdapter`).
    - Returns & Exchanges console (`/admin/returns`) with inspection, `RESTOCK` / `QUARANTINE` / `SCRAP` disposition, replacement SKU reservation, Razorpay refund API integration, and sequential GST Credit Notes.
    - Lean `ProductionBatch` console (`Cutting → Stitching → Finishing → QC`), mandatory `QualityInspection` + dynamic `MeasurementInspection` tolerance gate, SKU `FinishedGoodsInventory` ledger, and admin-only `OrderCostLedger` unit economics (`/admin/profitability`).

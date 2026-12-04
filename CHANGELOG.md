@@ -4,6 +4,25 @@ All notable changes, architectural milestones, and new features implemented in *
 
 ---
 
+## [Complete Website Sitemap Parity (Section 5)] — (2026-12-04)
+
+### New Features & Enhancements Added
+- **Storefront Discovery, SEO & Account Completeness:**
+  - Added DB-driven **Shop by Category** grid to the Homepage (`app/(storefront)/page.tsx`) linking directly to `/categories/[slug]`.
+  - Added dynamic XML sitemap (`app/sitemap.ts`) covering all storefront routes, active products, categories, and collections, plus `app/robots.ts`.
+  - Added optional **Continue with Google** OAuth button (`signIn("google")`) on `/auth/login` when Google OAuth is configured (`app/auth/login/page.tsx`).
+  - Added full address editing (`PUT /api/account/addresses`) and atomic `setDefaultOnly` toggling on `/account/addresses`.
+- **Admin Catalogue, Hierarchy & Collections Management:**
+  - Upgraded `/admin/products` with live keyword search (`?q=`), status filters (`ACTIVE`, `DRAFT`, `ARCHIVED`), and inline quick-actions (`components/admin/AdminProductQuickActions.tsx`, `app/api/admin/products/quick/route.ts`) for instant price/stock edits and Publish/Archive toggles with `revalidateTag` purge.
+  - Upgraded `/admin/categories` and `/api/admin/categories` with parent/subcategory hierarchy (`parentId`), `bannerUrl`, `sortOrder`, and `isActive` toggles.
+  - Upgraded `/admin/collections` and `/api/admin/collections` with signed Cloudinary hero banner image upload and active toggle controls.
+- **Indian Sizing Governance & Configurable HSN GST Slabs:**
+  - Upgraded `/admin/sizing` to inspect **Size Standards & Graded Sizes**, **Garment Measurement Points (cm)**, and expandable **Approved Size Chart** matrices (`cm` and `in`).
+  - Upgraded `/admin/settings/tax` and `/api/admin/tax-settings` with Seller `registeredAddress` (`line1`, `city`, `postalCode`) persistence and configurable HSN `TaxRate` slab management (`POST /api/admin/tax-settings`, `decimal.js` precision).
+- **Verification:** `npm test` (7/7 passed), `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm run build` (exit 0, 46 static/dynamic build entries).
+
+---
+
 ## [End-to-End Admin Operational Journey Polish] — (2026-12-04)
 
 ### New Features & Enhancements Added

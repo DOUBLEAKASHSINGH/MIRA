@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -12,6 +12,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [hasGoogleOAuth, setHasGoogleOAuth] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/providers")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((providers) => {
+        if (providers?.google) setHasGoogleOAuth(true);
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -88,6 +98,28 @@ export default function LoginPage() {
             {loading ? "Signing In..." : "Sign In"}
           </Button>
         </form>
+
+        <div className="space-y-2">
+          <div className="relative flex py-1 items-center">
+            <div className="flex-grow border-t border-mira-border" />
+            <span className="shrink mx-3 text-[10px] uppercase tracking-widest text-mira-ink-muted">
+              Or
+            </span>
+            <div className="flex-grow border-t border-mira-border" />
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!hasGoogleOAuth}
+            onClick={() => signIn("google", { callbackUrl: "/account" })}
+            className="w-full"
+          >
+            {hasGoogleOAuth
+              ? "Continue with Google"
+              : "Google OAuth (Configure AUTH_GOOGLE_ID in .env)"}
+          </Button>
+        </div>
 
         <div className="border-t border-mira-border pt-4 text-center text-xs text-mira-ink-secondary space-y-2">
           <p>

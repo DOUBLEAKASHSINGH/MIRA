@@ -45,3 +45,18 @@ export async function POST(req: NextRequest) {
   revalidateStorefrontCatalogue();
   return apiSuccess({ collection: created }, 201);
 }
+
+export async function PUT(req: NextRequest) {
+  const { errorResponse } = await requireApiAdmin(CATALOGUE_ROLES);
+  if (errorResponse) return errorResponse;
+
+  const body = (await req.json()) as { id?: string; isActive?: boolean };
+  if (!body.id) return apiError("MISSING_ID", "Collection id required.", 400);
+
+  const updated = await prisma.collection.update({
+    where: { id: body.id },
+    data: { ...(body.isActive !== undefined ? { isActive: body.isActive } : {}) },
+  });
+  revalidateStorefrontCatalogue();
+  return apiSuccess({ collection: updated });
+}

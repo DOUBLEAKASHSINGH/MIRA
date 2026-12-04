@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Trash2, Plus } from "lucide-react";
+import { Trash2, Plus, Pencil } from "lucide-react";
 import { INDIAN_STATES } from "@/lib/utils/state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,7 @@ interface AddressItem {
 export default function AccountAddressesPage() {
   const [addresses, setAddresses] = useState<AddressItem[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState("Home");
   const [recipientName, setRecipientName] = useState("");
   const [phone, setPhone] = useState("");
@@ -44,13 +45,42 @@ export default function AccountAddressesPage() {
     load();
   }, []);
 
-  async function handleAdd(e: React.FormEvent) {
+  function resetForm() {
+    setEditingId(null);
+    setLabel("Home");
+    setRecipientName("");
+    setPhone("");
+    setLine1("");
+    setLine2("");
+    setCity("");
+    setStateSubdivisionCode("IN-DL");
+    setPostalCode("");
+    setIsDefault(true);
+    setShowForm(false);
+  }
+
+  function startEdit(addr: AddressItem) {
+    setEditingId(addr.id);
+    setLabel(addr.label);
+    setRecipientName(addr.recipientName);
+    setPhone(addr.phone);
+    setLine1(addr.line1);
+    setLine2(addr.line2 || "");
+    setCity(addr.city);
+    setStateSubdivisionCode(addr.stateSubdivisionCode);
+    setPostalCode(addr.postalCode);
+    setIsDefault(addr.isDefault);
+    setShowForm(true);
+  }
+
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     const res = await fetch("/api/account/addresses", {
-      method: "POST",
+      method: editingId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        ...(editingId ? { id: editingId } : {}),
         label,
         recipientName,
         phone,
@@ -67,13 +97,16 @@ export default function AccountAddressesPage() {
       setError(json.error?.message || "Failed to save address");
       return;
     }
-    setShowForm(false);
-    setRecipientName("");
-    setPhone("");
-    setLine1("");
-    setLine2("");
-    setCity("");
-    setPostalCode("");
+    resetForm();
+    load();
+  }
+
+  async function setAsDefault(id: string) {
+    await fetch("/api/account/addresses", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, setDefaultOnly: true }),
+    });
     load();
   }
 
@@ -86,13 +119,23 @@ export default function AccountAddressesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="font-serif text-2xl">Saved Indian Addresses</h2>
-        <Button size="sm" onClick={() => setShowForm((p) => !p)} className="gap-1.5">
+        <Button
+          size="sm"
+          onClick={() => {
+            resetForm();
+            setShowForm(true);
+          }}
+          className="gap-1.5"
+        >
           <Plus className="h-3.5 w-3.5" /> Add Address
         </Button>
       </div>
 
       {showForm && (
-        <form onSubmit={handleAdd} className="border border-mira-border bg-white p-6 space-y-4">
+        <form onSubmit={handleSave} className="border border-mira-border bg-white p-6 space-y-4">
+          <h3 className="text-xs uppercase tracking-widest font-semibold">
+            {editingId ? "Edit Address" : "New Indian Address"}
+          </h3>
           {error && (
             <div className="border border-red-200 bg-red-50 p-3 text-xs text-mira-danger">
               {error}
@@ -171,8 +214,10 @@ export default function AccountAddressesPage() {
             Set as default shipping address
           </label>
           <div className="flex gap-2">
-            <Button type="submit" size="sm">Save Address</Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => setShowForm(false)}>
+            <Button type="submit" size="sm">
+              {editingId ? "Update Address" : "Save Address"}
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={resetForm}>
               Cancel
             </Button>
           </div>
@@ -187,12 +232,30 @@ export default function AccountAddressesPage() {
                 <span className="font-semibold uppercase tracking-wider">{addr.label}</span>
                 {addr.isDefault && <Badge variant="success">Default</Badge>}
               </div>
-              <button
-                onClick={() => handleDelete(addr.id)}
-                className="text-mira-ink-muted hover:text-mira-danger"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              <div className="flex items-center gap-2">
+                {!addr.isDefault && (
+                  <button
+                    onClick={() => setAsDefault(addr.id)}
+                    className="underline text-[11px] text-mira-bronze"
+                  >
+                    Set Default
+                  </button>
+                )}
+                <button
+                  onClick={() => startEdit(addr)}
+                  className="text-mira-ink-muted hover:text-mira-ink-primary"
+                  aria-label="Edit address"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={() => handleDelete(addr.id)}
+                  className="text-mira-ink-muted hover:text-mira-danger"
+                  aria-label="Delete address"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
             <p className="font-medium text-mira-ink-primary">{addr.recipientName}</p>
             <p className="text-mira-ink-secondary">{addr.line1}</p>
