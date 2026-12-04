@@ -28,7 +28,7 @@ export async function GET() {
   const { errorResponse } = await requireApiAdmin();
   if (errorResponse) return errorResponse;
 
-  const [inspections, pendingBatches, measurements] = await Promise.all([
+  const [inspections, pendingBatchesRaw, measurements] = await Promise.all([
     prisma.qualityInspection.findMany({
       orderBy: { inspectedAt: "desc" },
       take: 30,
@@ -49,10 +49,51 @@ export async function GET() {
       include: {
         product: { select: { name: true } },
         productVariant: { include: { size: true } },
+        productSizeSpecification: {
+          include: {
+            tolerances: { include: { garmentMeasurement: true } },
+            sizeChart: {
+              include: {
+                entries: {
+                  include: { garmentMeasurement: true, size: true },
+                },
+              },
+            },
+          },
+        },
       },
     }),
     prisma.garmentMeasurement.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
+
+  const pendingBatches = pendingBatchesRaw.map((b) => {
+    const sizeId = b.productVariant.sizeId;
+    const tolByKey = new Map(
+      b.productSizeSpecification.tolerances.map((t) => [
+        t.garmentMeasurement.key,
+        Number(t.upperToleranceCm),
+      ])
+    );
+
+    const specPoints = b.productSizeSpecification.sizeChart.entries
+      .filter((e) => e.sizeId === sizeId)
+      .sort((a, c) => a.garmentMeasurement.sortOrder - c.garmentMeasurement.sortOrder)
+      .map((e) => ({
+        measurementKey: e.garmentMeasurement.key,
+        displayLabel: e.garmentMeasurement.displayLabel,
+        expectedCm: Number(e.finishedValueCm),
+        toleranceCm: tolByKey.get(e.garmentMeasurement.key) ?? 0.75,
+      }));
+
+    return {
+      id: b.id,
+      batchNumber: b.batchNumber,
+      plannedQty: b.plannedQty,
+      product: b.product,
+      productVariant: b.productVariant,
+      specPoints,
+    };
+  });
 
   return apiSuccess({ inspections, pendingBatches, measurements });
 }

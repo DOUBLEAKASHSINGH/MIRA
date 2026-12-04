@@ -15,6 +15,7 @@ interface VariantOpt {
 export default function NewProductionBatchPage() {
   const router = useRouter();
   const [variants, setVariants] = useState<VariantOpt[]>([]);
+  const [batchNumber, setBatchNumber] = useState("");
   const [productVariantId, setProductVariantId] = useState("");
   const [plannedQty, setPlannedQty] = useState(50);
   const [supervisorName, setSupervisorName] = useState("Rajesh Verma");
@@ -44,6 +45,7 @@ export default function NewProductionBatchPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        ...(batchNumber.trim() ? { batchNumber: batchNumber.trim() } : {}),
         productVariantId,
         plannedQty: Number(plannedQty),
         supervisorName,
@@ -70,21 +72,35 @@ export default function NewProductionBatchPage() {
         </div>
       )}
       <form onSubmit={handleSubmit} className="border border-mira-border bg-white p-6 space-y-4">
-        <div>
-          <label className="block text-[11px] uppercase tracking-widest mb-1">
-            Target SKU *
-          </label>
-          <select
-            value={productVariantId}
-            onChange={(e) => setProductVariantId(e.target.value)}
-            className="w-full border border-mira-border px-3 py-2 text-sm"
-          >
-            {variants.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.skuCode} — {v.product.name} ({v.colour} / {v.size.label})
-              </option>
-            ))}
-          </select>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-[11px] uppercase tracking-widest mb-1">
+              Batch Number (Optional)
+            </label>
+            <input
+              type="text"
+              value={batchNumber}
+              onChange={(e) => setBatchNumber(e.target.value)}
+              placeholder="Auto (or e.g. MB-26-041)"
+              className="w-full border border-mira-border px-3 py-2 text-sm uppercase"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] uppercase tracking-widest mb-1">
+              Target SKU *
+            </label>
+            <select
+              value={productVariantId}
+              onChange={(e) => setProductVariantId(e.target.value)}
+              className="w-full border border-mira-border px-3 py-2 text-sm"
+            >
+              {variants.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.skuCode} — {v.product.name} ({v.colour} / {v.size.label})
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>

@@ -5,6 +5,7 @@ import { apiError, apiSuccess } from "@/lib/api/response";
 import { requireApiAdmin } from "@/lib/auth/rbac";
 
 const createBatchSchema = z.object({
+  batchNumber: z.string().max(40).optional(),
   productVariantId: z.string().min(1),
   plannedQty: z.number().int().min(1).max(5000),
   supervisorName: z.string().max(100).optional(),
@@ -101,9 +102,11 @@ export async function POST(req: NextRequest) {
       sizeSpecId = spec.id;
     }
 
-    const batchNumber = `MB-${new Date().getFullYear().toString().slice(-2)}-${String(
-      Math.floor(1000 + Math.random() * 9000)
-    )}`;
+    const batchNumber =
+      parsed.data.batchNumber?.trim().toUpperCase() ||
+      `MB-${new Date().getFullYear().toString().slice(-2)}-${String(
+        Math.floor(1000 + Math.random() * 9000)
+      )}`;
 
     const batch = await prisma.$transaction(async (tx) => {
       const created = await tx.productionBatch.create({

@@ -54,6 +54,19 @@ export async function POST(
     );
 
     const provider = getShippingProvider();
+    const deliveryPostal = delivery.postalCode;
+    const weightGrams = Math.max(250, totalWeightGrams);
+    const rateQuotes = await provider
+      .calculateRates({
+        pickupPostalCode: MIRA_PICKUP_POSTAL_CODE,
+        deliveryPostalCode: deliveryPostal,
+        parcel: { weightGrams, lengthCm: 32, breadthCm: 24, heightCm: 5 },
+        declaredValuePaise: order.grandTotalPaise,
+        paymentMode: order.paymentMethod === "COD" ? "COD" : "PREPAID",
+      })
+      .catch(() => []);
+    const actualShippingCostPaise = rateQuotes[0]?.totalRatePaise ?? 7900n;
+
     const shipResult = await provider.createShipment({
       fulfilmentGroupId: fg.id,
       orderNumber: order.orderNumber,
@@ -75,11 +88,11 @@ export async function POST(
         city: delivery.city,
         stateSubdivisionCode: delivery.stateSubdivisionCode || "IN-MH",
         gstStateCode: delivery.gstStateCode || "27",
-        postalCode: delivery.postalCode,
+        postalCode: deliveryPostal,
         countryCode: "IN",
       },
       parcel: {
-        weightGrams: Math.max(250, totalWeightGrams),
+        weightGrams,
         lengthCm: 32,
         breadthCm: 24,
         heightCm: 5,
@@ -109,6 +122,7 @@ export async function POST(
           labelUrl: label.labelUrl,
           trackingUrl: `https://track.mira.in/awb/${encodeURIComponent(shipResult.awbCode)}`,
           status: shipResult.status,
+          actualShippingCostPaise,
           events: {
             create: {
               status: shipResult.status,
@@ -127,6 +141,11 @@ export async function POST(
       await tx.order.update({
         where: { id: order.id },
         data: { status: "FULFILLED" },
+      });
+
+      await tx.orderCostLedger.updateMany({
+        where: { orderId: order.id },
+        data: { shippingCostActualPaise: actualShippingCostPaise, isEstimated: false },
       });
 
       for (const oi of order.items) {

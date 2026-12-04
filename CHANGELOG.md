@@ -4,6 +4,27 @@ All notable changes, architectural milestones, and new features implemented in *
 
 ---
 
+## [End-to-End Admin Operational Journey Polish] — (2026-12-04)
+
+### New Features & Enhancements Added
+- **Zero-Code Product Builder (`components/admin/ProductBuilder.tsx`, `app/api/admin/products/route.ts`):**
+  - Enabled saving SKU variants directly on initial product creation (`POST /api/admin/products`) and auto-saving latest edits before publishing.
+  - Added true HTML5 drag-and-drop image upload dropzone, drag-and-drop thumbnail card reordering (dragging to Position 1 promotes to Primary hero), and inline alt-text editing.
+- **Production Batches & Dynamic QC Measurement Gate (`app/admin/production/new/page.tsx`, `app/admin/qc/page.tsx`, `app/api/admin/qc/inspections/route.ts`):**
+  - Added optional custom `batchNumber` override (e.g. `MB-26-041`).
+  - Upgraded `/admin/qc` to load every finished-garment measurement point (`expectedCm` & `toleranceCm`) from the batch's `ProductSizeSpecification -> SizeChartEntry` with live `PASS / OUT OF TOL` inspection feedback.
+- **Orders Search, Actual Shipping Cost & 4×6 Thermal Label (`app/admin/orders/page.tsx`, `app/api/admin/orders/[id]/ship/route.ts`, `app/api/admin/shipments/label/route.ts`):**
+  - Added order status tabs and search query bar (`?status=&q=`).
+  - Recorded `actualShippingCostPaise` from `ShippingProvider.calculateRates()` onto `Shipment` and `OrderCostLedger`.
+  - Upgraded `/api/admin/shipments/label` with `@page { size: 4in 6in }` CSS and one-click Print / Save Thermal PDF button.
+- **Returns, Exchanges, Razorpay Refunds, Credit Notes & Profitability (`app/api/admin/returns/route.ts`, `app/admin/returns/page.tsx`, `app/admin/profitability/page.tsx`):**
+  - Added live Razorpay Refunds API integration (`POST /v1/payments/{id}/refund`) with test sandbox fallback.
+  - Added replacement SKU selection, atomic stock reservation, `ExchangeCase` & linked replacement order creation for `EXCHANGE` requests.
+  - Updated `OrderCostLedger` with tax-exclusive `refundedAmountPaise` and restocked COGS recovery, plus aggregate margin KPI cards on `/admin/profitability`.
+- **Verification:** `npm test` (7/7 passed), `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm run build` (exit 0).
+
+---
+
 ## [End-to-End Customer Journey Polish & Resend Emails] — (2026-12-04)
 
 ### New Features & Enhancements Added

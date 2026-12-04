@@ -169,6 +169,8 @@ export function ProductBuilder({
     initial?.images || []
   );
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [draggedImageIdx, setDraggedImageIdx] = useState<number | null>(null);
   const [directImageUrl, setDirectImageUrl] = useState("");
   const [directImageAlt, setDirectImageAlt] = useState("");
 
@@ -276,24 +278,20 @@ export function ProductBuilder({
         isFeatured,
         sizeChartId: sizeChartId || undefined,
         easeNotes,
-        ...(productId
-          ? {
-              variants: variants.map((v) => ({
-                id: v.id,
-                skuCode: v.skuCode,
-                barcode: v.barcode || null,
-                colour: v.colour,
-                colourHex: v.colourHex,
-                sizeId: v.sizeId,
-                sellingPricePaise: Math.round(Number(v.sellingPriceRupees || 0) * 100),
-                compareAtPricePaise: v.compareAtPriceRupees
-                  ? Math.round(Number(v.compareAtPriceRupees) * 100)
-                  : null,
-                initialStock: Number(v.initialStock || 0),
-                isActive: v.isActive,
-              })),
-            }
-          : {}),
+        variants: variants.map((v) => ({
+          id: v.id,
+          skuCode: v.skuCode,
+          barcode: v.barcode || null,
+          colour: v.colour,
+          colourHex: v.colourHex,
+          sizeId: v.sizeId,
+          sellingPricePaise: Math.round(Number(v.sellingPriceRupees || 0) * 100),
+          compareAtPricePaise: v.compareAtPriceRupees
+            ? Math.round(Number(v.compareAtPriceRupees) * 100)
+            : null,
+          initialStock: Number(v.initialStock || 0),
+          isActive: v.isActive,
+        })),
       };
 
       const res = await fetch(
@@ -329,7 +327,14 @@ export function ProductBuilder({
   }
 
   async function handlePublish() {
-    const id = await ensureSavedProductId();
+    if (!name.trim() || !categoryId) {
+      setFeedback({
+        type: "error",
+        text: "Please enter Product Name and Category before publishing.",
+      });
+      return;
+    }
+    const id = await saveProduct();
     if (!id) return;
     setSaving(true);
     setFeedback(null);
@@ -846,13 +851,31 @@ export function ProductBuilder({
       {/* TAB 2: MEDIA GALLERY */}
       {activeTab === 2 && (
         <div className="border border-mira-border bg-white p-6 space-y-6">
-          <div className="border-2 border-dashed border-mira-border bg-mira-canvas p-8 text-center space-y-3">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragActive(false);
+              if (e.dataTransfer.files?.length) {
+                void handleCloudinaryFiles(e.dataTransfer.files);
+              }
+            }}
+            className={`border-2 border-dashed p-8 text-center space-y-3 transition-colors ${
+              dragActive
+                ? "border-mira-bronze bg-mira-bronze/5"
+                : "border-mira-border bg-mira-canvas"
+            }`}
+          >
             <Upload className="h-8 w-8 mx-auto text-mira-bronze" />
             <p className="text-sm font-medium">
-              Direct Cloudinary Product Photo Uploader (3:4 Portrait Recommended)
+              Drag &amp; Drop Photos Here or Click to Upload to Cloudinary (3:4 Portrait Recommended)
             </p>
             <p className="text-xs text-mira-ink-muted">
-              Supports JPEG, PNG, WEBP up to 5MB. First position becomes the primary hero card photo.
+              Supports JPEG, PNG, WEBP up to 5MB. Drag thumbnails below to reorder; Position 1 is the primary hero image.
             </p>
             <label className="inline-block cursor-pointer">
               <span className="inline-flex items-center gap-2 bg-mira-ink-primary text-mira-canvas px-5 py-2.5 text-xs uppercase tracking-widest">
@@ -889,10 +912,25 @@ export function ProductBuilder({
             </Button>
           </form>
 
-          {/* Image Grid with Reorder & Primary Selection */}
+          {/* Image Grid with Drag-and-Drop Reorder, Alt Text & Primary Selection */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {images.map((img, idx) => (
-              <div key={img.id} className="border border-mira-border p-3 space-y-2 bg-mira-canvas/40">
+              <div
+                key={img.id}
+                draggable
+                onDragStart={() => setDraggedImageIdx(idx)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => {
+                  if (draggedImageIdx === null || draggedImageIdx === idx) return;
+                  const next = [...images];
+                  const [moved] = next.splice(draggedImageIdx, 1);
+                  next.splice(idx, 0, moved);
+                  setDraggedImageIdx(null);
+                  const pri = idx === 0 ? moved.id : next.find((i) => i.isPrimary)?.id || next[0].id;
+                  void syncImageOrder(next, pri);
+                }}
+                className="border border-mira-border p-3 space-y-2 bg-mira-canvas/40 cursor-move"
+              >
                 <div className="aspect-[3/4] bg-mira-surface overflow-hidden border border-mira-border relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -900,13 +938,41 @@ export function ProductBuilder({
                     alt={img.altText}
                     className="h-full w-full object-cover"
                   />
+                  <span className="absolute top-2 right-2 bg-white/90 text-mira-ink-primary text-[10px] px-1.5 py-0.5 border border-mira-border">
+                    #{idx + 1}
+                  </span>
                   {img.isPrimary && (
                     <span className="absolute top-2 left-2 bg-mira-ink-primary text-mira-canvas text-[10px] uppercase tracking-widest px-2 py-0.5">
                       Primary
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-mira-ink-secondary truncate">{img.altText}</p>
+                <input
+                  type="text"
+                  value={img.altText}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setImages((prev) =>
+                      prev.map((row) => (row.id === img.id ? { ...row, altText: val } : row))
+                    );
+                  }}
+                  onBlur={() => {
+                    if (!productId) return;
+                    const pri = images.find((i) => i.isPrimary)?.id || images[0].id;
+                    void fetch("/api/admin/media/reorder", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        productId,
+                        orderedImageIds: images.map((i) => i.id),
+                        primaryImageId: pri,
+                        altUpdates: { [img.id]: img.altText },
+                      }),
+                    });
+                  }}
+                  placeholder="Alt text..."
+                  className="w-full border border-mira-border bg-white px-2 py-1 text-[11px] text-mira-ink-secondary"
+                />
                 <div className="flex items-center justify-between gap-1">
                   <button
                     type="button"

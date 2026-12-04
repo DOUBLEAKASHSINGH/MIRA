@@ -3,6 +3,19 @@ import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { CATALOGUE_ROLES, requireApiAdmin } from "@/lib/auth/rbac";
+import { getDefaultLocationId } from "@/services/inventory.service";
+
+const variantInputSchema = z.object({
+  skuCode: z.string().min(2),
+  barcode: z.string().optional().nullable(),
+  colour: z.string().min(1),
+  colourHex: z.string().min(4),
+  sizeId: z.string().min(1),
+  sellingPricePaise: z.number().int().min(100),
+  compareAtPricePaise: z.number().int().min(100).nullable().optional(),
+  isActive: z.boolean().default(true),
+  initialStock: z.number().int().min(0).optional(),
+});
 
 const createProductSchema = z.object({
   name: z.string().min(2).max(160),
@@ -27,6 +40,7 @@ const createProductSchema = z.object({
   isFeatured: z.boolean().default(false),
   sizeChartId: z.string().optional(),
   easeNotes: z.string().optional(),
+  variants: z.array(variantInputSchema).optional(),
 });
 
 function slugify(text: string): string {
@@ -76,68 +90,118 @@ export async function POST(req: NextRequest) {
     const baseSlug = slugify(parsed.data.slug || parsed.data.name);
     const existingSlug = await prisma.product.findUnique({ where: { slug: baseSlug } });
     const finalSlug = existingSlug ? `${baseSlug}-${Date.now().toString().slice(-4)}` : baseSlug;
+    const locationId =
+      parsed.data.variants && parsed.data.variants.length > 0
+        ? await getDefaultLocationId()
+        : null;
 
-    const product = await prisma.product.create({
-      data: {
-        name: parsed.data.name.trim(),
-        slug: finalSlug,
-        shortDescription: parsed.data.shortDescription || null,
-        fullDescription: parsed.data.fullDescription || null,
-        highlights: parsed.data.highlights,
-        fabricComposition: parsed.data.fabricComposition || null,
-        careInstructions: parsed.data.careInstructions || null,
-        fitLabel: parsed.data.fitLabel,
-        gender: parsed.data.gender,
-        categoryId: parsed.data.categoryId,
-        hsnCode: parsed.data.hsnCode,
-        weightGrams: parsed.data.weightGrams,
-        packageLengthCm: parsed.data.packageLengthCm,
-        packageBreadthCm: parsed.data.packageBreadthCm,
-        packageHeightCm: parsed.data.packageHeightCm,
-        tags: parsed.data.tags,
-        seoTitle: parsed.data.seoTitle || null,
-        seoDescription: parsed.data.seoDescription || null,
-        isFeatured: parsed.data.isFeatured,
-        status: "DRAFT",
-        collections: parsed.data.collectionIds.length
-          ? {
-              create: parsed.data.collectionIds.map((cid, idx) => ({
-                collectionId: cid,
-                sortOrder: idx + 1,
-              })),
-            }
-          : undefined,
-        ...(parsed.data.sizeChartId
-          ? {
-              sizeSpecifications: {
-                create: {
-                  sizeChartId: parsed.data.sizeChartId,
-                  fitLabel: parsed.data.fitLabel,
-                  easeNotes: parsed.data.easeNotes || null,
-                  version: 1,
-                  isActive: true,
+    const product = await prisma.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          name: parsed.data.name.trim(),
+          slug: finalSlug,
+          shortDescription: parsed.data.shortDescription || null,
+          fullDescription: parsed.data.fullDescription || null,
+          highlights: parsed.data.highlights,
+          fabricComposition: parsed.data.fabricComposition || null,
+          careInstructions: parsed.data.careInstructions || null,
+          fitLabel: parsed.data.fitLabel,
+          gender: parsed.data.gender,
+          categoryId: parsed.data.categoryId,
+          hsnCode: parsed.data.hsnCode,
+          weightGrams: parsed.data.weightGrams,
+          packageLengthCm: parsed.data.packageLengthCm,
+          packageBreadthCm: parsed.data.packageBreadthCm,
+          packageHeightCm: parsed.data.packageHeightCm,
+          tags: parsed.data.tags,
+          seoTitle: parsed.data.seoTitle || null,
+          seoDescription: parsed.data.seoDescription || null,
+          isFeatured: parsed.data.isFeatured,
+          status: "DRAFT",
+          collections: parsed.data.collectionIds.length
+            ? {
+                create: parsed.data.collectionIds.map((cid, idx) => ({
+                  collectionId: cid,
+                  sortOrder: idx + 1,
+                })),
+              }
+            : undefined,
+          ...(parsed.data.sizeChartId
+            ? {
+                sizeSpecifications: {
+                  create: {
+                    sizeChartId: parsed.data.sizeChartId,
+                    fitLabel: parsed.data.fitLabel,
+                    easeNotes: parsed.data.easeNotes || null,
+                    version: 1,
+                    isActive: true,
+                  },
                 },
-              },
-            }
-          : {}),
-      },
-      include: {
-        category: true,
-        images: true,
-        variants: true,
-        collections: true,
-        sizeSpecifications: true,
-      },
-    });
+              }
+            : {}),
+        },
+        include: {
+          category: true,
+          images: true,
+          variants: true,
+          collections: true,
+          sizeSpecifications: true,
+        },
+      });
 
-    await prisma.adminAuditLog.create({
-      data: {
-        userId: user.id,
-        action: "CREATE_PRODUCT_DRAFT",
-        entityType: "Product",
-        entityId: product.id,
-        detailsJson: { name: product.name, slug: product.slug },
-      },
+      if (parsed.data.variants && parsed.data.variants.length > 0 && locationId) {
+        for (const v of parsed.data.variants) {
+          const savedVariant = await tx.productVariant.create({
+            data: {
+              productId: created.id,
+              skuCode: v.skuCode,
+              barcode: v.barcode || null,
+              colour: v.colour,
+              colourHex: v.colourHex,
+              sizeId: v.sizeId,
+              sellingPricePaise: BigInt(v.sellingPricePaise),
+              compareAtPricePaise: v.compareAtPricePaise
+                ? BigInt(v.compareAtPricePaise)
+                : null,
+              isActive: v.isActive,
+            },
+          });
+
+          const stock = v.initialStock ?? 0;
+          await tx.finishedGoodsInventory.create({
+            data: {
+              productVariantId: savedVariant.id,
+              inventoryLocationId: locationId,
+              onHandQty: stock,
+              reservedQty: 0,
+              heldQty: 0,
+            },
+          });
+          if (stock > 0) {
+            await tx.finishedGoodsMovement.create({
+              data: {
+                productVariantId: savedVariant.id,
+                inventoryLocationId: locationId,
+                deltaQty: stock,
+                movementType: "CORRECTION",
+                note: "Initial portal variant opening stock",
+              },
+            });
+          }
+        }
+      }
+
+      await tx.adminAuditLog.create({
+        data: {
+          userId: user.id,
+          action: "CREATE_PRODUCT_DRAFT",
+          entityType: "Product",
+          entityId: created.id,
+          detailsJson: { name: created.name, slug: created.slug },
+        },
+      });
+
+      return created;
     });
 
     return apiSuccess({ product }, 201);

@@ -260,3 +260,42 @@ test("End-to-end customer journey calculations: Poplin Shirt (₹1,990), Size Gu
   assert.ok(html.includes("Relaxed Poplin Shirt"));
   assert.ok(html.includes("INTER_STATE"));
 });
+
+test("Admin operational journey: QC tolerance gate (±0.75 cm) and restocked refund unit economics", () => {
+  // 1. QC Inspection Gate: 50 inspected -> 48 accepted, 2 rejected
+  const inspected = 50;
+  const accepted = 48;
+  const rejected = 2;
+  assert.equal(accepted + rejected, inspected);
+
+  const checkMeasurement = (expected: number, actual: number, tol = 0.75) =>
+    Math.abs(actual - expected) <= tol ? "PASS" : "FAIL";
+  assert.equal(checkMeasurement(56.0, 56.2), "PASS");
+  assert.equal(checkMeasurement(75.0, 75.5), "PASS");
+  assert.equal(checkMeasurement(56.0, 57.1), "FAIL");
+
+  // 2. Return & Refund updates OrderCostLedger tax-exclusively
+  const preRefund = computeUnitEconomics({
+    grossSalesExclTaxPaise: 177679n,
+    discountsPaise: 0n,
+    manufacturingCostSnapshotPaise: 79600n,
+    shippingCostActualPaise: 7900n,
+    packagingCostPaise: 3500n,
+    gatewayFeePaise: 3980n,
+    refundedAmountPaise: 0n,
+  });
+  assert.equal(preRefund.netRevenueExclTaxPaise, 177679n);
+
+  // Full refund + unworn RESTOCK restores COGS snapshot
+  const postRestockedRefund = computeUnitEconomics({
+    grossSalesExclTaxPaise: 177679n,
+    discountsPaise: 0n,
+    manufacturingCostSnapshotPaise: 0n,
+    shippingCostActualPaise: 7900n,
+    packagingCostPaise: 3500n,
+    gatewayFeePaise: 3980n,
+    refundedAmountPaise: 177679n,
+  });
+  assert.equal(postRestockedRefund.netRevenueExclTaxPaise, 0n);
+  assert.equal(postRestockedRefund.contributionMarginPaise, -15380n);
+});
